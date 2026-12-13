@@ -1,0 +1,41 @@
+{
+  "total_images": 1759,
+  "splits": {
+    "train": 1394,
+    "val": 211,
+    "test": 154
+  },
+  "class_distribution": {
+    "train": {
+      "Vespa_velutina": 208,
+      "Vespa_crabro": 230,
+      "Vespa_mandarinia": 167,
+      "Vespa_tropica": 192,
+      "Vespula_sp": 227,
+      "Apis_mellifera": 203,
+      "Bombus_sp": 166,
+      "Hard_Negative": 129
+    },
+    "val": {
+      "Vespa_velutina": 34,
+      "Vespa_crabro": 35,
+      "Vespa_mandarinia": 25,
+      "Vespa_tropica": 33,
+      "Vespula_sp": 46,
+      "Apis_mellifera": 32,
+      "Bombus_sp": 27,
+      "Hard_Negative": 19
+    },
+    "test": {
+      "Vespa_velutina": 23,
+      "Vespa_crabro": 22,
+      "Vespula_sp": 25,
+      "Vespa_mandarinia": 16,
+      "Vespa_tropica": 20,
+      "Apis_mellifera": 26,
+      "Bombus_sp": 20,
+      "Hard_Negative": 12
+    }
+  },
+  "yaml_path": "E:\\hornetAI\\train_hornet\\master_7species_dataset\\hornet_master_7species.yaml"
+}

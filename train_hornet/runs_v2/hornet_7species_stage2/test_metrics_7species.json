@@ -1,0 +1,64 @@
+{
+  "version": "2.5.0-7species",
+  "backbone_init": "E:\\hornetAI\\train_hornet\\runs_v2\\hornet_7species_master\\weights\\best.pt",
+  "epochs_trained": 10,
+  "imgsz": 480,
+  "num_classes": 7,
+  "classes": {
+    "0": "Vespa_velutina",
+    "1": "Vespa_crabro",
+    "2": "Vespa_mandarinia",
+    "3": "Vespa_tropica",
+    "4": "Vespula_sp",
+    "5": "Apis_mellifera",
+    "6": "Bombus_sp"
+  },
+  "mAP50": 0.6608,
+  "mAP50_95": 0.4724,
+  "precision": 0.6651,
+  "recall": 0.6232,
+  "per_class_test_metrics": {
+    "Vespa_velutina": {
+      "precision": 0.6074,
+      "recall": 0.5789,
+      "mAP50": 0.6208,
+      "mAP50_95": 0.5068
+    },
+    "Vespa_crabro": {
+      "precision": 0.537,
+      "recall": 0.7368,
+      "mAP50": 0.6371,
+      "mAP50_95": 0.4646
+    },
+    "Vespa_mandarinia": {
+      "precision": 0.7903,
+      "recall": 0.7077,
+      "mAP50": 0.8175,
+      "mAP50_95": 0.6049
+    },
+    "Vespa_tropica": {
+      "precision": 0.656,
+      "recall": 0.7222,
+      "mAP50": 0.7781,
+      "mAP50_95": 0.4991
+    },
+    "Vespula_sp": {
+      "precision": 0.8765,
+      "recall": 0.8571,
+      "mAP50": 0.8959,
+      "mAP50_95": 0.6891
+    },
+    "Apis_mellifera": {
+      "precision": 0.6169,
+      "recall": 0.3478,
+      "mAP50": 0.3988,
+      "mAP50_95": 0.2299
+    },
+    "Bombus_sp": {
+      "precision": 0.5714,
+      "recall": 0.4118,
+      "mAP50": 0.4771,
+      "mAP50_95": 0.3124
+    }
+  }
+}

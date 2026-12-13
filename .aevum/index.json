@@ -1,0 +1,38 @@
+{
+  "version": "2.1.0",
+  "project": "hornetAI",
+  "domains": [],
+  "global": {
+    "architecture": "global/architecture.md",
+    "conventions": "global/conventions.md",
+    "agent_rules": "global/agent_rules.md",
+    "agent_rules_compressed": "global/agent_rules_compressed.md",
+    "tech_stack": "global/tech_stack.md",
+    "dictionary": "global/dictionary.md",
+    "memory": "global/memory.md",
+    "developer_profile": "global/developer_profile.md",
+    "companion_persona": "global/companion_persona.json",
+    "evolution_report": "global/evolution_report.md",
+    "handshake_registry": "mcp/handshake_registry.json",
+    "knowledge_rules": "Every active persona has a dedicated knowledge folder in `.aevum/global/personas/<id>/knowledge/`. Log project-specific patterns and agent-exclusive wisdom there."
+  },
+  "agents": [
+    {
+      "id": "ENG-AN-7B9F1D",
+      "name": "An",
+      "capability": "AevumOS Virtual Assistant",
+      "level": 1,
+      "knowledgePath": ".aevum/global/personas/an/knowledge"
+    }
+  ],
+  "research": [
+    {
+      "id": "mis_flow_state_seed",
+      "topic": "Tối Ưu Hóa Trạng Thái Dòng Chảy (Flow State) Cùng AI",
+      "author_persona": "An",
+      "status": "completed",
+      "path": "research/tech_optimizing_flow_state_with_ai.md",
+      "date": "2026-09-23"
+    }
+  ]
+}

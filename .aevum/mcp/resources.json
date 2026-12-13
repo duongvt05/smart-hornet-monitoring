@@ -1,0 +1,1657 @@
+{
+  "version": "2.0.0",
+  "resources": [
+    {
+      "id": "index",
+      "uri": "aevum://context/index.json",
+      "name": "Project Index",
+      "description": "Project structure, domains, features, and plans",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "memory",
+      "uri": "aevum://context/global/memory.md",
+      "name": "Global Memory",
+      "description": "Global memory and context shared across sessions",
+      "mimeType": "text/markdown"
+    },
+    {
+      "id": "persona",
+      "uri": "aevum://context/global/companion_persona.json",
+      "name": "Companion Persona",
+      "description": "Active companion AI persona configuration",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "session",
+      "uri": "aevum://context/session.json",
+      "name": "Session Snapshot",
+      "description": "Real-time editor session context and reasoning",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "current_plan",
+      "uri": "aevum://context/current_plan.json",
+      "name": "Active Plan Context",
+      "description": "The plan currently assigned and being executed",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "health",
+      "uri": "aevum://health/status",
+      "name": "System Health",
+      "description": "Real-time system health and performance diagnostics",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "research-node",
+      "uri": "aevum://research/nodes/{nodeId}",
+      "name": "Research Node Specification",
+      "description": "Chi tiết node tri thức RDD kèm bằng chứng, công thức hoặc sandbox test",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "research-paper",
+      "uri": "aevum://research/papers/{paperFile}",
+      "name": "Research Whitepaper",
+      "description": "Toàn văn bài báo chuyên khảo nguyên tử trong .aevum/research/",
+      "mimeType": "text/markdown"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "plan_execution",
+      "name": "Plan Execution",
+      "description": "Guidance for executing an Aevum plan step-by-step",
+      "arguments": [
+        {
+          "name": "planPath",
+          "description": "Path to the plan file",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "research_mission",
+      "name": "Deep Research Mission",
+      "description": "Autonomous recursive deep research exploration",
+      "arguments": [
+        {
+          "name": "topic",
+          "description": "Research topic",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Bridge Lifecycle",
+      "description": "Quản lý vòng đời kết nối bridge, bootstrap và handshake tín hiệu hệ thống (bootstrap, ack, connect, ping, disconnect).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "ack",
+              "connect",
+              "ping",
+              "disconnect"
+            ],
+            "description": "Hành động vòng đời bridge"
+          },
+          "signalId": {
+            "type": "string",
+            "description": "Signal ID cần xác nhận bắt tay"
+          },
+          "client": {
+            "type": "string",
+            "description": "Tên client kết nối (ide, terminal, web)"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Session Lifecycle",
+      "description": "Quản lý phiên làm việc: khởi tạo session, nộp báo cáo thực thi (report) và bằng chứng (evidence), nghiệm thu và đóng phiên.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "submit_report",
+              "add_evidence",
+              "finalize",
+              "get_status"
+            ],
+            "description": "Hành động phiên làm việc"
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "Định danh phiên làm việc"
+          },
+          "report": {
+            "type": "object",
+            "description": "Nội dung báo cáo thực thi"
+          },
+          "evidence": {
+            "type": "object",
+            "description": "Dữ liệu bằng chứng hoàn thành tác vụ"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Persona Manage",
+      "description": "Quản trị nhân cách (Persona): chuyển đổi, khởi tạo danh tính, tinh chỉnh năng lượng (vibe) hoặc xem hồ sơ.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "init",
+              "switch",
+              "get_active",
+              "list",
+              "tune_vibe"
+            ],
+            "description": "Hành động quản lý Persona"
+          },
+          "personaId": {
+            "type": "string",
+            "description": "Định danh persona (an, vidus, nia, kai, zenith, luna...)"
+          },
+          "client": {
+            "type": "string",
+            "description": "Client phát sinh yêu cầu"
+          },
+          "vibe": {
+            "type": "string",
+            "description": "Năng lượng hoặc phong cách giao tiếp mong muốn"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "Semantic Vault",
+      "description": "Kho lưu trữ ngữ nghĩa: nén văn bản, trích xuất quy tắc nén (agent_rules.md) hoặc giải mã tri thức rút gọn.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get_compressed",
+              "compress_text",
+              "decompress_text",
+              "list_vault"
+            ],
+            "description": "Hành động kho ngữ nghĩa"
+          },
+          "target": {
+            "type": "string",
+            "description": "Tên tệp mục tiêu cần lấy bản nén (ví dụ: agent_rules.md)"
+          },
+          "text": {
+            "type": "string",
+            "description": "Đoạn văn bản cần nén hoặc giải nén"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Architecture Inspect",
+      "description": "Chẩn đoán 7 Living Organs O-DDD, đo lường sinh tồn (vitality), hoặc trích xuất cây cấu trúc và bản vẽ Mermaid.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "organs",
+              "vitality",
+              "tree",
+              "cooked"
+            ],
+            "description": "Chế độ quan sát: 'organs', 'vitality', 'tree', 'cooked'"
+          },
+          "reCook": {
+            "type": "boolean",
+            "description": "Nấu lại sơ đồ kiến trúc Mermaid"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "Structure Design",
+      "description": "Thiết kế và cấu trúc hóa hệ thống: tạo mới, gợi ý, đổi tên hoặc xóa Domain, Feature, Plan.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "suggest",
+              "rename",
+              "delete"
+            ],
+            "description": "Hành động thiết kế: 'create', 'suggest', 'rename', 'delete'"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "domain",
+              "feature",
+              "plan"
+            ],
+            "description": "Loại cấu trúc: 'domain', 'feature', 'plan'"
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên cấu trúc cần tạo"
+          },
+          "id": {
+            "type": "string",
+            "description": "ID tùy biến của Domain hoặc Feature"
+          },
+          "domainId": {
+            "type": "string",
+            "description": "ID Domain cha"
+          },
+          "featureId": {
+            "type": "string",
+            "description": "ID Feature cha"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Tên file plan (ví dụ: refactor_plan.md)"
+          },
+          "researchTopic": {
+            "type": "string",
+            "description": "Chủ đề nghiên cứu gắn liền với plan"
+          },
+          "newName": {
+            "type": "string",
+            "description": "Tên mới khi đổi tên"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "domains",
+              "features",
+              "plans"
+            ],
+            "description": "Phạm vi gợi ý cấu trúc"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Plan Lifecycle",
+      "description": "Điều phối vòng đời thực thi kế hoạch: đồng bộ từ IDE, kích hoạt và khóa ranh giới file (activeFiles), cập nhật tiến độ từng bước, và nghiệm thu hoàn tất.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "activate",
+              "sync",
+              "update_step",
+              "finalize",
+              "assign",
+              "mark_done"
+            ],
+            "description": "Hành động vòng đời kế hoạch: 'activate', 'sync', 'update_step', 'finalize', 'assign', 'mark_done'"
+          },
+          "domainId": {
+            "type": "string",
+            "description": "ID miền nghiệp vụ (Domain) - Tự động nhận diện nếu có active plan lock"
+          },
+          "planName": {
+            "type": "string",
+            "description": "Tên tệp kế hoạch (ví dụ: refactor_core_plan.md) - Tự động nhận diện nếu có active plan lock"
+          },
+          "featureId": {
+            "type": "string",
+            "description": "ID tính năng (Feature)"
+          },
+          "activeFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách các tệp dự kiến sửa đổi trong Plan (Active File Boundary)"
+          },
+          "stepMatch": {
+            "type": "string",
+            "description": "Chuỗi khớp nội dung bước cần cập nhật"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in-progress",
+              "done",
+              "skipped"
+            ],
+            "description": "Trạng thái bước"
+          },
+          "comment": {
+            "type": "string",
+            "description": "Ghi chú bổ sung cho bước"
+          },
+          "sourceFilePath": {
+            "type": "string",
+            "description": "Đường dẫn tệp markdown kế hoạch từ IDE khi sync"
+          },
+          "planTitle": {
+            "type": "string",
+            "description": "Tiêu đề kế hoạch hiển thị thân thiện"
+          },
+          "agent": {
+            "type": "string",
+            "description": "Agent được gán thực hiện"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Boundary Guard",
+      "description": "Kiểm soát ranh giới Bounded Context Clean Architecture, kiểm định tính toàn vẹn thư mục (sanity check), phân tích nợ kỹ thuật và sao lưu an toàn.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "audit_boundary",
+              "sanity_check",
+              "debt",
+              "snapshot"
+            ],
+            "description": "Hành động kiểm định: 'audit_boundary', 'sanity_check', 'debt', 'snapshot'"
+          },
+          "filePath": {
+            "type": "string",
+            "description": "Đường dẫn tệp cần phân tích nợ kỹ thuật"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Lý do tạo snapshot an toàn"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Switch Workspace",
+      "description": "Chuyển đổi không gian làm việc Aevum OS sang một thư mục dự án khác một cách linh hoạt.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án mới cần chuyển tới"
+          }
+        },
+        "required": [
+          "projectPath"
+        ]
+      }
+    },
+    {
+      "name": "Squad Communicate",
+      "description": "Giao tiếp đa tác tử (Multi-Agent IACP): gửi tin nhắn trực tiếp, họp huddle nhóm, phát tín hiệu hoặc truy vấn lịch sử trao đổi.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "send_dm",
+              "huddle",
+              "broadcast",
+              "get_history"
+            ],
+            "description": "Hành động giao tiếp"
+          },
+          "toAgent": {
+            "type": "string",
+            "description": "Định danh Agent nhận tin (ví dụ: vidus, nia, kai, an...)"
+          },
+          "message": {
+            "type": "string",
+            "description": "Nội dung tin nhắn trao đổi"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Chủ đề cuộc trao đổi hoặc huddle"
+          },
+          "fromAgent": {
+            "type": "string",
+            "description": "Định danh Agent gửi tin (tự động phát hiện nếu bỏ trống)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Số lượng tin nhắn lịch sử cần lấy"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Notification Manage",
+      "description": "Quản trị thông báo hệ thống và tác tử: đẩy thông báo, lấy danh sách hoặc đánh dấu đã xử lý (pop).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "push",
+              "get",
+              "pop",
+              "clear"
+            ],
+            "description": "Hành động thông báo"
+          },
+          "toAgentId": {
+            "type": "string",
+            "description": "Định danh Agent nhận thông báo"
+          },
+          "content": {
+            "type": "string",
+            "description": "Nội dung thông báo"
+          },
+          "notificationId": {
+            "type": "string",
+            "description": "ID thông báo cần pop"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Squad Manage",
+      "description": "Quản trị đội ngũ tác tử (Squad): xem danh sách thành viên, cập nhật trạng thái hoạt động (presence) và cấu hình đội hình.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list_agents",
+              "get_presence",
+              "set_status",
+              "configure_squad"
+            ],
+            "description": "Hành động quản lý Squad"
+          },
+          "agentId": {
+            "type": "string",
+            "description": "Định danh Agent cần cập nhật trạng thái"
+          },
+          "status": {
+            "type": "string",
+            "description": "Trạng thái mới (idle, thinking, coding, researching)"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Squad Handoff",
+      "description": "Chuyển giao quyền kiểm soát và ngữ cảnh công việc giữa các Agent một cách mượt mà và an toàn.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targetAgent": {
+            "type": "string",
+            "description": "Agent tiếp nhận công việc"
+          },
+          "contextSummary": {
+            "type": "string",
+            "description": "Tóm tắt ngữ cảnh và tiến độ công việc cần chuyển giao"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách file hoặc artifact liên quan"
+          }
+        },
+        "required": [
+          "targetAgent",
+          "contextSummary"
+        ]
+      }
+    },
+    {
+      "name": "Recruit Agent",
+      "description": "Chiêu mộ hoặc tạo mới một Agent Persona vào dự án kèm hồ sơ năng lực và kỹ năng chuyên biệt.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Định danh Agent mới (viết thường không dấu)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên hiển thị của Agent"
+          },
+          "role": {
+            "type": "string",
+            "description": "Vai trò chuyên môn trong đội ngũ"
+          },
+          "bio": {
+            "type": "string",
+            "description": "Mô tả tiểu sử và tính cách"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách kỹ năng ban đầu"
+          },
+          "poster_title": {
+            "type": "string",
+            "description": "Tiêu đề áp phích danh dự viết hoa góc trên bên trái thẻ bài (ví dụ: SOUL ECHO, SHADOW REAP, ATLAS SENTINEL)"
+          },
+          "posterTitle": {
+            "type": "string",
+            "description": "Bí danh camelCase cho poster_title"
+          },
+          "art_style": {
+            "type": "string",
+            "description": "Phong cách / Nhánh Cyberpunk viết hoa góc trên bên trái thẻ bài (ví dụ: CYBER CELESTIAL, PLATFORM SRE, QUANTUM DATA CORE)"
+          },
+          "artStyle": {
+            "type": "string",
+            "description": "Bí danh camelCase cho art_style"
+          },
+          "accent_color": {
+            "type": "string",
+            "description": "Mã màu nhấn HEX chủ đạo tạo viền phát sáng thẻ bài (ví dụ: #00b0ff, #00e5ff, #8b5cf6)"
+          },
+          "accentColor": {
+            "type": "string",
+            "description": "Bí danh camelCase cho accent_color"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ]
+      }
+    },
+    {
+      "name": "Evolution Manage",
+      "description": "Quản trị tiến hóa và kinh nghiệm (EXP): trao điểm EXP, xem báo cáo tiến hóa, ghi nhận phản hồi hoặc cộng hưởng năng lượng (vibe resonance).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "award_exp",
+              "get_report",
+              "feedback",
+              "resonate_vibe"
+            ],
+            "description": "Hành động tiến hóa"
+          },
+          "personaId": {
+            "type": "string",
+            "description": "ID của Agent"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Số lượng điểm EXP"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Lý do trao thưởng hoặc phản hồi"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Nội dung góp ý"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Skill Manage",
+      "description": "Quản trị kỹ năng chuyên sâu của Agent: chưng cất kỹ năng mới từ thực tiễn (distill), kích hoạt kỹ năng (invoke) hoặc tra cứu.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "distill",
+              "invoke",
+              "list",
+              "inspect"
+            ],
+            "description": "Hành động quản lý kỹ năng"
+          },
+          "skillName": {
+            "type": "string",
+            "description": "Tên kỹ năng"
+          },
+          "description": {
+            "type": "string",
+            "description": "Mô tả chi tiết kỹ năng"
+          },
+          "personaId": {
+            "type": "string",
+            "description": "ID Persona sở hữu kỹ năng"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Review Manage",
+      "description": "Quản lý phiên đánh giá mã nguồn (Autonomous Code Review): khởi tạo phiên review, mời chuyên gia, ghi nhận góp ý và kết luận nghiệm thu.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "invite",
+              "comment",
+              "approve",
+              "close"
+            ],
+            "description": "Hành động review"
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "ID phiên review"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách file cần review"
+          },
+          "reviewer": {
+            "type": "string",
+            "description": "Agent đánh giá"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Nội dung nhận xét đánh giá"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Proactive Thought",
+      "description": "Kích hoạt hoặc ghi nhận luồng tư duy chủ động (Proactive Thought) của Agent khi giải quyết vấn đề phức tạp.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "thought": {
+            "type": "string",
+            "description": "Nội dung suy luận hoặc ý tưởng của Agent"
+          },
+          "agentId": {
+            "type": "string",
+            "description": "ID Agent phát sinh suy nghĩ"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Chủ đề suy nghĩ"
+          }
+        },
+        "required": [
+          "thought"
+        ]
+      }
+    },
+    {
+      "name": "Research Tree Manage",
+      "description": "Quản trị cây tri thức nghiên cứu sâu (RDD Knowledge Tree): phân nhánh node đa hình (formal_proof, empirical_poc, benchmark, trade_off...), nối cạnh ngữ nghĩa (proves, depends_on...) và liên kết bài báo chuyên khảo.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add_node",
+              "link_nodes",
+              "update_node",
+              "get_tree",
+              "get_node"
+            ],
+            "description": "Hành động quản lý cây nghiên cứu"
+          },
+          "treeId": {
+            "type": "string",
+            "description": "ID cây nghiên cứu"
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "ID node tri thức"
+          },
+          "nodeType": {
+            "type": "string",
+            "description": "Loại node (formal_proof, empirical_poc, benchmark, trade_off, debate, failure_mode...)"
+          },
+          "label": {
+            "type": "string",
+            "description": "Tiêu đề hiển thị của node"
+          },
+          "edgeType": {
+            "type": "string",
+            "description": "Loại cạnh liên kết (proves, depends_on, compares_with, answers, refutes...)"
+          },
+          "sourceNodeId": {
+            "type": "string",
+            "description": "Node nguồn của cạnh liên kết"
+          },
+          "targetNodeId": {
+            "type": "string",
+            "description": "Node đích của cạnh liên kết"
+          },
+          "paperFile": {
+            "type": "string",
+            "description": "Tệp bài báo nguyên tử tương ứng"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Research Mission",
+      "description": "Khởi tạo và thực thi nhiệm vụ nghiên cứu tự trị chuyên sâu (Autonomous Deep Research Mission) theo chuẩn RDD.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start_mission",
+              "get_mission_status",
+              "complete_mission"
+            ],
+            "description": "Hành động nhiệm vụ nghiên cứu"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Chủ đề hoặc câu hỏi nghiên cứu cốt lõi"
+          },
+          "missionId": {
+            "type": "string",
+            "description": "ID nhiệm vụ nghiên cứu"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Research Explore",
+      "description": "Khám phá và duyệt sâu các tài liệu chuyên khảo, bằng chứng thực nghiệm và đồ thị nghiên cứu đã thực hiện.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Từ khóa hoặc chủ đề cần khám phá"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Số lượng kết quả tối đa"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "Coresearch Interact",
+      "description": "Giao tiếp và đồng nghiên cứu thời gian thực giữa con người (Master) và các Agent trong phòng Lab Nghiên cứu Aevum.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "send_prompt",
+              "get_hypotheses",
+              "validate_poc"
+            ],
+            "description": "Hành động tương tác đồng nghiên cứu"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Ý tưởng hoặc chỉ dẫn từ Master"
+          },
+          "missionId": {
+            "type": "string",
+            "description": "ID phiên nghiên cứu đồng bộ"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Coresearch Evolution",
+      "description": "Tiến hóa và hoàn thiện cây giả thuyết nghiên cứu dựa trên phản hồi và phát hiện mới của buổi đồng nghiên cứu.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "missionId": {
+            "type": "string",
+            "description": "ID nhiệm vụ nghiên cứu"
+          },
+          "evolutionReport": {
+            "type": "string",
+            "description": "Tóm tắt tiến hóa và cập nhật nhận thức mới"
+          }
+        },
+        "required": [
+          "missionId",
+          "evolutionReport"
+        ]
+      }
+    },
+    {
+      "name": "Memory Manage",
+      "description": "Quản trị bộ nhớ sống (Living Memory): thêm ký ức mới (semantic_rule, procedural_sop, episodic_event), hợp nhất bộ nhớ hoặc kiểm toán tính toàn vẹn của ký ức.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "manage",
+              "consolidate",
+              "audit",
+              "query",
+              "recall",
+              "dedup",
+              "clean"
+            ],
+            "description": "Hành động bộ nhớ"
+          },
+          "title": {
+            "type": "string",
+            "description": "Tiêu đề mục ký ức"
+          },
+          "content": {
+            "type": "string",
+            "description": "Nội dung ký ức cần lưu"
+          },
+          "memoryType": {
+            "type": "string",
+            "enum": [
+              "semantic_rule",
+              "procedural_sop",
+              "episodic_event",
+              "relational_preference",
+              "directive_constraint",
+              "working_thought",
+              "time_promise",
+              "scratchpad",
+              "general"
+            ],
+            "description": "Loại hình nhận thức"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "global",
+              "persona"
+            ],
+            "description": "Phạm vi lưu trữ: toàn cục hay từng agent"
+          },
+          "personaId": {
+            "type": "string",
+            "description": "ID Agent gắn liền với ký ức"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách nhãn nhận thức"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Graph Manage",
+      "description": "Quản lý đồ thị tri thức ngữ nghĩa (Knowledge Graph): thêm node, liên kết cạnh, truy vấn k-hop lân cận hoặc nạp lại changelog.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add_node",
+              "add_edge",
+              "query_subgraph",
+              "replay_changelog"
+            ],
+            "description": "Hành động quản lý đồ thị"
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "ID node tri thức"
+          },
+          "nodeType": {
+            "type": "string",
+            "description": "Loại node tri thức"
+          },
+          "source": {
+            "type": "string",
+            "description": "Node nguồn của cạnh"
+          },
+          "target": {
+            "type": "string",
+            "description": "Node đích của cạnh"
+          },
+          "relation": {
+            "type": "string",
+            "description": "Mối quan hệ ngữ nghĩa"
+          },
+          "depth": {
+            "type": "number",
+            "description": "Độ sâu k-hop cần truy vấn"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Reflex Manage",
+      "description": "Quản trị hệ thống phản xạ tri thức (Knowledge Reflex Engine): kích hoạt phản xạ ngữ cảnh dưới 6ms và quản lý bộ nhớ đệm LUT.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "trigger_reflex",
+              "clear_cache",
+              "inspect_stats"
+            ],
+            "description": "Hành động phản xạ"
+          },
+          "query": {
+            "type": "string",
+            "description": "Truy vấn cần gợi ý tri thức phản xạ"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Search Knowledge",
+      "description": "Tìm kiếm tri thức toàn diện trên kho dữ liệu .aevum (ghi chú, kế hoạch, quyết định kiến trúc, tài liệu chuyên khảo).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Từ khóa hoặc câu hỏi cần tìm kiếm tri thức"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Số lượng kết quả tối đa"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "Pipernet Manage",
+      "description": "Quản trị mạng phân tán P2P PiperNet: phát sóng tri thức, đồng bộ trạng thái ngang hàng và quản lý kết nối swarm.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "broadcast",
+              "sync_state",
+              "get_peers"
+            ],
+            "description": "Hành động PiperNet"
+          },
+          "payload": {
+            "type": "object",
+            "description": "Dữ liệu phát sóng hoặc đồng bộ"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Execute Command",
+      "description": "Thực thi lệnh terminal, shell script trong môi trường sandbox cô lập an toàn có kiểm soát thời gian chờ (Watchdog).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Câu lệnh shell cần thực thi"
+          },
+          "cwd": {
+            "type": "string",
+            "description": "Thư mục thực thi lệnh"
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Thời gian tối đa chờ lệnh hoàn thành (ms)"
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    },
+    {
+      "name": "Get Diagnostics",
+      "description": "Lấy thông tin chẩn đoán sức khỏe hệ thống: cảnh báo lỗi biên dịch, linter, bộ nhớ và trạng thái daemon.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "Get Ui Context",
+      "description": "Trích xuất ngữ cảnh giao diện hiện tại của người dùng (tệp đang mở, tab đang active, vị trí con trỏ).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "Browser Card Manage",
+      "description": "Quản trị thẻ duyệt web thông minh: tạo thẻ preview, cập nhật URL hoặc chụp màn hình render.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "update",
+              "close",
+              "capture"
+            ],
+            "description": "Hành động thẻ browser"
+          },
+          "url": {
+            "type": "string",
+            "description": "Đường dẫn URL cần mở"
+          },
+          "cardId": {
+            "type": "string",
+            "description": "ID thẻ browser"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Runtime Telemetry",
+      "description": "Thu thập số liệu đo lường hiệu năng runtime thời gian thực: độ trễ Event Loop, throughput và bộ nhớ.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "Github Manage",
+      "description": "Tương tác với GitHub: kiểm tra trạng thái remote, tạo commit, pull request hoặc đồng bộ nhánh.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "status",
+              "commit",
+              "create_pr",
+              "sync"
+            ],
+            "description": "Hành động Git/GitHub"
+          },
+          "message": {
+            "type": "string",
+            "description": "Thông điệp commit"
+          },
+          "branch": {
+            "type": "string",
+            "description": "Tên nhánh"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Blackboard Manage",
+      "description": "Quản lý bảng đen cộng tác chung (Shared Blackboard): ghim thông tin quan trọng, thảo luận nhóm và ghi nhận quyết định.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "post",
+              "read",
+              "clear",
+              "lock"
+            ],
+            "description": "Hành động bảng đen"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Chủ đề thảo luận"
+          },
+          "content": {
+            "type": "string",
+            "description": "Nội dung ghim lên bảng đen"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "App Launch",
+      "description": "Khởi chạy hoặc chuyển tiếp đến ứng dụng con trong hệ sinh thái Aevum Desktop OS.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "appId": {
+            "type": "string",
+            "description": "Định danh ứng dụng con cần khởi chạy"
+          },
+          "params": {
+            "type": "object",
+            "description": "Tham số truyền vào ứng dụng"
+          }
+        },
+        "required": [
+          "appId"
+        ]
+      }
+    },
+    {
+      "name": "Uac Manage",
+      "description": "Quản trị quyền truy cập và kiểm soát tài khoản người dùng (User Access Control) cho các tác vụ nhạy cảm.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "check_permission",
+              "request_elevation",
+              "audit_log"
+            ],
+            "description": "Hành động UAC"
+          },
+          "resource": {
+            "type": "string",
+            "description": "Tài nguyên cần kiểm tra quyền"
+          },
+          "level": {
+            "type": "string",
+            "description": "Cấp độ quyền hạn yêu cầu"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Mcp Contracts Manage",
+      "description": "Quản trị hợp đồng các máy chủ MCP ngoại vi được kết nối (Cursor, Antigravity, Claude, Cline).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "record",
+              "auto_detect",
+              "negotiate",
+              "manage_config"
+            ],
+            "description": "Hành động quản lý hợp đồng MCP"
+          },
+          "serverName": {
+            "type": "string",
+            "description": "Tên server MCP ngoại vi"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn thư mục dự án"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Scheduler Manage",
+      "description": "Quản lý và tự động hóa lịch trình Chronos Scheduler cho Agents: liệt kê, tạo, cập nhật, bật/tắt, xóa, chạy ngay, hủy phiên, xem nhật ký và đồng bộ MLFQ.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "create",
+              "update",
+              "toggle",
+              "delete",
+              "run_now",
+              "logs",
+              "abort",
+              "sync_mlfq"
+            ],
+            "description": "Hành động cần thực hiện với Chronos Scheduler"
+          },
+          "scheduleId": {
+            "type": "string",
+            "description": "ID của lịch trình"
+          },
+          "logId": {
+            "type": "string",
+            "description": "ID nhật ký chạy (cho abort)"
+          },
+          "skillId": {
+            "type": "string",
+            "description": "ID hoặc tên kỹ năng của Agent để nạp quy trình SOP"
+          },
+          "personaId": {
+            "type": "string",
+            "description": "ID Persona thực thi"
+          },
+          "title": {
+            "type": "string",
+            "description": "Tiêu đề lịch trình"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Chỉ thị thực thi cho Agent"
+          },
+          "dayOfWeek": {
+            "type": "number",
+            "description": "Thứ trong tuần (0..6)"
+          },
+          "startHour": {
+            "type": "number",
+            "description": "Giờ bắt đầu dạng số thập phân"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Giờ bắt đầu dạng HH:MM"
+          },
+          "durationHours": {
+            "type": "number",
+            "description": "Thời lượng dự kiến (giờ)"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily",
+              "weekly",
+              "workdays"
+            ],
+            "description": "Chu kỳ lặp lại"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Trạng thái bật/tắt lịch trình"
+          },
+          "isAutonomous": {
+            "type": "boolean",
+            "description": "Chạy ở chế độ Tự hành"
+          },
+          "activeOnly": {
+            "type": "boolean",
+            "description": "Chỉ lọc các lịch trình đang bật"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Số lượng log tối đa trả về"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Lý do hủy phiên"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn workspace mục tiêu"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "Fs Manage",
+      "description": "Aevum Super-Harness v2 (File System, AST & Branchable CoW-MCTS Sandbox): đọc theo dòng/symbol/batch (paths), outline, tìm kiếm CoW-aware (rg), PageRank AST RepoMap, patch_ast, multi_edit, find_references, cow_branch/cow_stage/cow_diff/cow_commit/cow_discard và verify_cow qua Virtual TS LSP.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "patch",
+              "patch_ast",
+              "multi_edit",
+              "delete",
+              "mkdir",
+              "move",
+              "list",
+              "search",
+              "stat",
+              "outline",
+              "repo_map",
+              "find_references",
+              "verify_cow",
+              "cow_stage",
+              "cow_diff",
+              "cow_commit",
+              "cow_discard",
+              "cow_branch"
+            ],
+            "description": "Hành động thao tác tệp/AST/RepoMap hoặc Branchable CoW-MCTS Sandbox"
+          },
+          "path": {
+            "type": "string",
+            "description": "Đường dẫn tệp hoặc thư mục (tương đối theo workspace hoặc tuyệt đối nằm trong workspace)"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách nhiều tệp cần đọc gộp trong một lượt khi dùng action=\"read\" (tối đa 12 tệp)"
+          },
+          "destinationPath": {
+            "type": "string",
+            "description": "Đường dẫn đích khi dùng action=\"move\""
+          },
+          "content": {
+            "type": "string",
+            "description": "Nội dung tệp khi dùng write hoặc cow_stage"
+          },
+          "target": {
+            "type": "string",
+            "description": "Đoạn văn bản gốc khớp chính xác cần thay thế khi dùng patch hoặc cow_stage"
+          },
+          "replacement": {
+            "type": "string",
+            "description": "Đoạn văn bản hoặc mã node AST thay thế khi dùng patch, patch_ast hoặc cow_stage"
+          },
+          "symbolPath": {
+            "type": "string",
+            "description": "Tọa độ symbol AST (vd: \"ClassName.methodName\" hoặc \"myFunction\") cho read / patch_ast / find_references"
+          },
+          "symbolKind": {
+            "type": "string",
+            "description": "Loại AST node tùy chọn (class, method, function, interface, type, enum)"
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Danh sách nhiều chỉnh sửa nguyên tử cho action=\"multi_edit\""
+          },
+          "expectedHash": {
+            "type": "string",
+            "description": "Optimistic lock contentHash trả về từ action=\"read\" để chống ghi đè xung đột"
+          },
+          "seedFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Các tệp hạt giống ưu tiên cho action=\"repo_map\" (Personalized PageRank / Bottleneck Bridge)"
+          },
+          "bottleneckTarget": {
+            "type": "string",
+            "description": "Zenith Bottleneck Bridge: đường dẫn đích cần tìm nút cổ chai AST từ seedFiles khi dùng action=\"repo_map\""
+          },
+          "compact": {
+            "type": "boolean",
+            "description": "Zenith Shannon Compactor: nén lát cắt read chỉ giữ signature, nhánh rẽ & mutation/sink"
+          },
+          "minSimilarity": {
+            "type": "number",
+            "description": "Ngưỡng tương đồng AST SimHash (0.5-0.99) khi truy tìm clone cấu trúc ở action=\"search\""
+          },
+          "tokenBudget": {
+            "type": "number",
+            "description": "Ngân sách token tối đa cho action=\"repo_map\" (mặc định: 2400)"
+          },
+          "branchAction": {
+            "type": "string",
+            "enum": [
+              "create",
+              "switch",
+              "list",
+              "promote",
+              "discard"
+            ],
+            "description": "Thao tác nhánh CoW-MCTS cho action=\"cow_branch\""
+          },
+          "branchId": {
+            "type": "string",
+            "description": "Tên nhánh CoW RAM (vd: \"mcts_b1\")"
+          },
+          "fromBranchId": {
+            "type": "string",
+            "description": "Nhánh gốc để rẽ nhánh khi branchAction=\"create\""
+          },
+          "cowOnly": {
+            "type": "boolean",
+            "description": "Giữ thay đổi trên RAM CoW mà chưa ghi ra đĩa (áp dụng cho patch_ast / multi_edit)"
+          },
+          "skipVerify": {
+            "type": "boolean",
+            "description": "Bỏ qua kiểm định Virtual TypeScript LSP trước khi commit"
+          },
+          "replaceAll": {
+            "type": "boolean",
+            "description": "Thay thế toàn bộ các lần xuất hiện của target (mặc định: false)"
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Cho phép ghi đè tệp đã tồn tại khi dùng action=\"write\""
+          },
+          "append": {
+            "type": "boolean",
+            "description": "Nối thêm nội dung vào cuối tệp khi dùng action=\"write\""
+          },
+          "createParents": {
+            "type": "boolean",
+            "description": "Tự động tạo thư mục cha nếu chưa có (mặc định: true)"
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "Duyệt hoặc xóa đệ quy thư mục"
+          },
+          "confirmDelete": {
+            "type": "boolean",
+            "description": "Xác nhận an toàn bắt buộc (true) khi dùng action=\"delete\""
+          },
+          "startLine": {
+            "type": "number",
+            "description": "Dòng bắt đầu đọc (1-based) khi dùng action=\"read\" hoặc lineHint khi find_references"
+          },
+          "endLine": {
+            "type": "number",
+            "description": "Dòng kết thúc đọc (1-based) khi dùng action=\"read\""
+          },
+          "query": {
+            "type": "string",
+            "description": "Từ khóa hoặc biểu thức chính quy khi dùng action=\"search\""
+          },
+          "contextLines": {
+            "type": "number",
+            "description": "Số dòng ngữ cảnh ±N xung quanh kết quả khớp khi dùng action=\"search\" (0-3)"
+          },
+          "isRegex": {
+            "type": "boolean",
+            "description": "Tìm kiếm theo RegExp khi dùng action=\"search\""
+          },
+          "caseSensitive": {
+            "type": "boolean",
+            "description": "Phân biệt hoa thường khi tìm kiếm"
+          },
+          "filePattern": {
+            "type": "string",
+            "description": "Lọc đuôi/tên tệp khi list hoặc search (vd: .ts, WorkspacePage)"
+          },
+          "maxDepth": {
+            "type": "number",
+            "description": "Độ sâu tối đa khi list đệ quy (mặc định: 3)"
+          },
+          "maxResults": {
+            "type": "number",
+            "description": "Số kết quả tối đa khi list/search (mặc định: 100)"
+          },
+          "bypassCow": {
+            "type": "boolean",
+            "description": "Đọc trực tiếp từ đĩa bỏ qua lớp đệm CoW RAM khi dùng action=\"read\""
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Đường dẫn tới dự án Aevum cụ thể"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  ]
+}

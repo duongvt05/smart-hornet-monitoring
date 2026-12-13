@@ -1,0 +1,449 @@
+/**
+ * Camera Service - Handles API calls related to camera management
+ */
+
+// Type definitions for camera data
+export type CameraFilter = {
+  filter_id: string;
+  filter_name: string;
+  enabled: boolean;
+};
+
+export type Camera = {
+  id?: string;
+  name: string;
+  rtsp_url: string;
+  status?: 'online' | 'offline';
+  stream_url?: string;
+  webrtc_url?: string;
+  filters?: CameraFilter[];
+};
+
+export type StreamInfo = {
+  camera_id: string;
+  hls_url: string;
+  status: string;
+  with_detection?: boolean;
+};
+
+// Backend API base URL
+const API_BASE_URL = 'http://localhost:5000/api/v1';
+
+// Helper: lấy JWT token từ localStorage
+function getToken(): string {
+  if (typeof window !== 'undefined') return localStorage.getItem('hornet-token') || '';
+  return '';
+}
+
+// Helper: build Authorization header
+function authHeaders(): HeadersInit {
+  const token = getToken();
+  return token
+    ? { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+    : { 'Content-Type': 'application/json' };
+}
+
+function authFormHeaders(): HeadersInit {
+  const token = getToken();
+  return token ? { 'Authorization': `Bearer ${token}` } : {};
+}
+
+// Available filter types
+export const AVAILABLE_FILTERS = [
+  { name: 'VespaVelutina', description: 'Nhận diện Ong bắp cày chân vàng châu Á (Xâm lấn)' },
+  { name: 'VespaCrabro', description: 'Nhận diện Ong bắp cày châu Âu' },
+  { name: 'VespaMandarinia', description: 'Nhận diện Ong bắp cày khổng lồ châu Á' },
+  { name: 'VespaTropica', description: 'Nhận diện Ong vò vẽ lớn nhiệt đới' },
+  { name: 'VespulaVulgaris', description: 'Nhận diện Ong vàng / Ong đất' },
+  { name: 'HoneybeeSafeGuard', description: 'Nhận diện Ong mật nhà (Chống báo động giả)' },
+  { name: 'PollinatorGuard', description: 'Nhận diện Ong nghệ thụ phấn có lợi' }
+];
+
+/**
+ * Fetches cameras từ /api/v1/cameras (requires JWT).
+ * Nếu trả về rỗng hoặc lỗi, fallback sang lấy từ /history
+ * (history luôn có cameraId + cameraName từ detection thực tế).
+ */
+export const fetchCameras = async (): Promise<Camera[]> => {
+  // Thử lấy từ /api/v1/cameras trước
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras`, {
+      headers: authHeaders(),
+    });
+    if (response.ok) {
+      const data: Camera[] = await response.json();
+      if (data && data.length > 0) return data;
+    }
+  } catch {
+    // bỏ qua, tiếp tục fallback
+  }
+
+  // Fallback: lấy danh sách camera unique từ /history (không cần JWT)
+  const res = await fetch(`${API_BASE_URL.replace('/api/v1','')}/history?per_page=200`);
+  if (!res.ok) throw new Error(`History error: ${res.status}`);
+  const events: Array<{ cameraId: string; cameraName: string }> = await res.json();
+
+  const map = new Map<string, Camera>();
+  for (const e of events) {
+    if (e.cameraId && !map.has(e.cameraId)) {
+      map.set(e.cameraId, {
+        id: e.cameraId,
+        name: e.cameraName || e.cameraId,
+        rtsp_url: '',
+        status: 'online',
+      });
+    }
+  }
+  return Array.from(map.values());
+};
+
+/**
+ * Fetches a specific camera by ID
+ * GET /api/v1/cameras/{camera_id}
+ */
+export const fetchCameraById = async (cameraId: string): Promise<Camera> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/${cameraId}`, {
+      headers: authHeaders(),
+    });
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error(`Failed to fetch camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Fetches a specific camera by name
+ * GET /api/v1/cameras/by-name/{name}
+ */
+export const fetchCameraByName = async (name: string): Promise<Camera> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/by-name/${encodeURIComponent(name)}`, {
+      headers: authHeaders(),
+    });
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error(`Failed to fetch camera with name ${name}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Adds a new camera
+ * POST /api/v1/cameras/
+ */
+export const addCamera = async (cameraData: { name: string; rtsp_url: string }): Promise<Camera> => {
+  try {
+    // Create a FormData object
+    const formData = new FormData();
+    
+    // Append camera data according to API requirements
+    formData.append('name', cameraData.name);
+    formData.append('rtsp_url', cameraData.rtsp_url);
+
+    // Send the request
+    const response = await fetch(`${API_BASE_URL}/cameras/`, {
+      method: 'POST',
+      headers: authFormHeaders(),
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Failed to add camera:', error);
+    throw error;
+  }
+};
+
+/**
+ * Adds a new camera with filters
+ * POST /api/v1/cameras/with-filters
+ */
+export const addCameraWithFilters = async (
+  cameraData: { 
+    name: string; 
+    rtsp_url: string; 
+    filters?: CameraFilter[];
+    validate?: boolean;
+  }
+): Promise<Camera> => {
+  try {
+    // Create a FormData object for multipart form submission
+    const formData = new FormData();
+    
+    // Append camera data according to API requirements
+    formData.append('name', cameraData.name);
+    formData.append('rtsp_url', cameraData.rtsp_url);
+    
+    // Add filters if provided
+    if (cameraData.filters && cameraData.filters.length > 0) {
+      formData.append('filters', JSON.stringify(cameraData.filters));
+    }
+    
+    // Add validate flag if provided
+    if (cameraData.validate !== undefined) {
+      formData.append('validate', String(cameraData.validate));
+    }
+
+    // Send the request
+    const response = await fetch(`${API_BASE_URL}/cameras/with-filters`, {
+      method: 'POST',
+      headers: authFormHeaders(),
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Failed to add camera with filters:', error);
+    throw error;
+  }
+};
+
+/**
+ * Deletes a camera by ID
+ * DELETE /api/v1/cameras/{camera_id}
+ */
+export const deleteCameraById = async (cameraId: string): Promise<void> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/${cameraId}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+  } catch (error) {
+    console.error(`Failed to delete camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Deletes a camera by name
+ * DELETE /api/v1/cameras/by-name/{name}
+ */
+export const deleteCameraByName = async (name: string): Promise<void> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/by-name/${encodeURIComponent(name)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+  } catch (error) {
+    console.error(`Failed to delete camera with name ${name}:`, error);
+    throw error;
+  }
+};
+
+
+/**
+ * Updates a camera (name and/or rtsp_url)
+ * PUT /api/v1/cameras/{camera_id}
+ */
+export const updateCamera = async (
+  cameraId: string,
+  data: { name?: string; rtsp_url?: string }
+): Promise<Camera> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/${cameraId}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error(`Failed to update camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+/**
+ * Starts a camera stream
+ * POST /api/v1/streaming/start
+ */
+export const startCameraStream = async (cameraId: string): Promise<{ webrtc_url: string }> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/streaming/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ camera_id: cameraId }),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    // The API might return different structure, this handles common formats
+    if (data.webrtc_url) {
+      return { webrtc_url: data.webrtc_url };
+    } else if (data.url) {
+      return { webrtc_url: data.url };
+    } else if (data.result && data.result.webrtc_url) {
+      return { webrtc_url: data.result.webrtc_url };
+    } else {
+      // Construct WebRTC URL from API base
+      return { 
+        webrtc_url: `ws://${window.location.hostname}:8000/api/v1/streaming/${cameraId}/webrtc`
+      };
+    }
+  } catch (error) {
+    console.error(`Failed to start stream for camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Fetches all filters for a camera
+ * GET /api/v1/cameras/{camera_id}/filters
+ */
+export const fetchCameraFilters = async (cameraId: string): Promise<CameraFilter[]> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/${cameraId}/filters`);
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error(`Failed to fetch filters for camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Updates filters for a camera
+ * PUT /api/v1/cameras/{camera_id}/filters
+ */
+export const updateCameraFilters = async (
+  cameraId: string, 
+  filters: CameraFilter[]
+): Promise<CameraFilter[]> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/cameras/${cameraId}/filters`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(filters),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error(`Failed to update filters for camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Gets status of all camera streams
+ * GET /api/v1/streaming/
+ */
+export const getStreamStatus = async (): Promise<{ active_streams: StreamInfo[] }> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/streams/status`);
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error('Failed to get stream status:', error);
+    return { active_streams: [] };
+  }
+};
+
+/**
+ * Starts streaming for a specific camera
+ * POST /api/v1/streaming/start/{camera_id}
+ */
+export const startStream = async (cameraId: string, withDetection: boolean = false): Promise<StreamInfo> => {
+  try {
+    const url = `${API_BASE_URL}/streaming/start/${cameraId}${withDetection ? '?with_detection=true' : ''}`;
+    const response = await fetch(url, {
+      method: 'POST',
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error(`Failed to start stream for camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Stops streaming for a specific camera
+ * POST /api/v1/streaming/stop/{camera_id}
+ */
+export const stopStream = async (cameraId: string): Promise<void> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/streaming/stop/${cameraId}`, {
+      method: 'POST',
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+  } catch (error) {
+    console.error(`Failed to stop stream for camera ${cameraId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Gets HLS URLs for all active cameras
+ * GET /api/v1/streaming/stream-urls
+ */
+export const getStreamUrls = async (): Promise<StreamInfo[]> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/streams/urls`);
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error('Failed to get stream URLs:', error);
+    return [];
+  }
+};
+
+/**
+ * Generates a unique filter ID based on the filter name and a timestamp
+ */
+export const generateFilterId = (filterName: string): string => {
+  const timestamp = new Date().getTime().toString(36);
+  const filterBase = filterName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `${filterBase}-${timestamp.slice(-4)}`;
+};

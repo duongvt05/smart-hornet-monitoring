@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "aevos": {
+      "command": "node",
+      "args": [
+        "E:/Aevum os/Aevum-OS/resources/app.asar.unpacked/dist/mcp/sse_proxy.js",
+        "http://127.0.0.1:3344/sse"
+      ]
+    }
+  }
+}

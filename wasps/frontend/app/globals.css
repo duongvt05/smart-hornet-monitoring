@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', Consolas, monospace;
+
+    /* Nature-Tech Scientific Palette (Sensibee + Wildlife Insights + AMI) */
+    --background: 140 16% 96%;       /* #F2F6F3 - Alabaster Botanical Mist */
+    --foreground: 154 36% 10%;       /* #10231A - Deep Canopy Ink */
+    --card: 0 0% 100%;               /* #FFFFFF - Crisp Scientific Card */
+    --card-foreground: 154 36% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 154 36% 10%;
+    --primary: 153 47% 18%;          /* #18432E - Rainforest Conservation Green */
+    --primary-foreground: 140 25% 97%;
+    --secondary: 144 18% 90%;        /* #E1ECE5 - Sage Mist */
+    --secondary-foreground: 154 36% 13%;
+    --muted: 142 15% 91%;
+    --muted-foreground: 152 12% 38%;
+    --accent: 38 90% 52%;            /* #F3A516 - Sensibee Pollinator Gold */
+    --accent-foreground: 154 40% 10%;
+    --destructive: 5 76% 54%;        /* #E34635 - WildSentinel Alert Coral */
+    --destructive-foreground: 0 0% 99%;
+    --border: 145 15% 84%;           /* #D0DDD4 */
+    --input: 145 15% 84%;
+    --ring: 153 47% 18%;
+    --chart-1: 5 76% 54%;            /* Vespa velutina - Coral Red */
+    --chart-2: 38 90% 50%;           /* Vespa crabro - Pollinator Amber */
+    --chart-3: 152 60% 36%;          /* Apis mellifera - Emerald Safe */
+    --chart-4: 204 78% 46%;          /* Vespula sp - Sky Blue */
+    --chart-5: 268 58% 54%;          /* Vespa mandarinia - Deep Violet */
+    --radius: 0.65rem;
+  }
+
+  .dark {
+    /* MajeteWatch & WildSentinel Dark Camera-Trap Monitoring Mode */
+    --background: 155 28% 7%;        /* #0D1712 */
+    --foreground: 142 20% 93%;       /* #E9F1EC */
+    --card: 154 24% 10%;             /* #132019 */
+    --card-foreground: 142 20% 93%;
+    --popover: 154 24% 10%;
+    --popover-foreground: 142 20% 93%;
+    --primary: 150 58% 42%;          /* #2DB370 - Conservation Emerald */
+    --primary-foreground: 155 30% 7%;
+    --secondary: 154 20% 15%;
+    --secondary-foreground: 142 20% 92%;
+    --muted: 154 18% 15%;
+    --muted-foreground: 146 12% 64%;
+    --accent: 38 90% 54%;            /* #F4A922 */
+    --accent-foreground: 155 30% 8%;
+    --destructive: 5 78% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 154 18% 18%;
+    --input: 154 18% 18%;
+    --ring: 150 58% 42%;
+    --chart-1: 5 80% 58%;
+    --chart-2: 38 92% 55%;
+    --chart-3: 150 62% 45%;
+    --chart-4: 202 82% 54%;
+    --chart-5: 270 68% 64%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+@keyframes aiScanSweep {
+  0% {
+    top: 3%;
+    opacity: 0.3;
+  }
+  50% {
+    top: 94%;
+    opacity: 0.92;
+  }
+  100% {
+    top: 3%;
+    opacity: 0.3;
+  }
+}
+
+.ai-scan-beam {
+  animation: aiScanSweep 3.2s ease-in-out infinite;
+}

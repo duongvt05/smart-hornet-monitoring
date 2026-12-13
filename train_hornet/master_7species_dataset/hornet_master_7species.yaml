@@ -1,0 +1,13 @@
+path: E:\hornetAI\train_hornet\master_7species_dataset
+train: train/images
+val: val/images
+test: test/images
+nc: 7
+names:
+  0: Vespa_velutina
+  1: Vespa_crabro
+  2: Vespa_mandarinia
+  3: Vespa_tropica
+  4: Vespula_sp
+  5: Apis_mellifera
+  6: Bombus_sp

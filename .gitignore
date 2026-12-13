@@ -1,0 +1,47 @@
+# =====================================================================
+# HornetAI / Smart Hornet Monitoring — Root .gitignore
+# =====================================================================
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+wasps/.env
+wasps/backend/.env
+
+# Python & Ultralytics Runtime Caches
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+ENV/
+.ultralytics/
+Ultralytics/
+out/
+*.log
+
+# Node.js & Next.js Build Artifacts
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Raw Multi-Gigabyte Training Datasets & Intermediate Epoch Checkpoints
+# (Reproducible via train_hornet/harvest_diverse_data.py & dataset_pipeline.py;
+#  final production weights best.pt are tracked in wasps/backend/ & codeRaspberryPi4/)
+train_hornet/raw_datasets/
+train_hornet/master_7species_dataset/images/
+train_hornet/master_7species_dataset/labels/
+train_hornet/master_7species_dataset/*.cache
+train_hornet/runs_v2/**/weights/epoch*.pt
+train_hornet/runs_v2/**/weights/last.pt
+
+# Duplicate temporary upload video (exact duplicate of cam2_hive.mp4)
+wasps/backend/uploads/07534760-b2e4-429b-9285-2583305186a0.mp4
+
+# OS / IDE Metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

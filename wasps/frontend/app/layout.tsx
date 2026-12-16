@@ -6,9 +6,9 @@ import { AuthProvider } from "@/components/providers/auth-provider";
 import { AuthGuard } from "@/components/auth/auth-guard";
 
 export const metadata: Metadata = {
-  title: "Trạm Quan Trắc Trại Ong HornetAI — Bảo vệ Đàn Ong Mật Bằng Thị Giác Máy Tính",
+  title: "HornetAI — Trạm canh vườn ong",
   description:
-    "Hệ thống quan trắc vườn ong thời gian thực, nhận diện đa loài ong bắp cày xâm lấn và bảo vệ hệ sinh thái thụ phấn.",
+    "Camera đặt ở cửa tổ nhận diện ong bắp cày và báo cho người nuôi ong trước khi đàn bị tấn công.",
 };
 
 export default function RootLayout({
@@ -18,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" suppressHydrationWarning>
-      <body className="font-sans antialiased selection:bg-[#D6831E]/25 selection:text-[#15271B]">
+      <body className="font-sans antialiased selection:bg-[#E8A317]/30">
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

@@ -236,15 +236,26 @@ def load_training_metrics() -> dict:
 
 # ─── DATABASE MIGRATION & SEEDING ─────────────────────────────────────────────
 DEFAULT_CAMERAS = [
-    ("camera-1", "Trạm 01 - Cửa Tổ Ong Trung Tâm", "Khu A - Trại Ong Mật", "cam2_hive.mp4", "HornetCam Pi4 CSI"),
-    ("camera-2", "Trạm 02 - Vườn Hoa Thụ Phấn", "Khu B - Đồng Cỏ", "cam3_field.mp4", "HornetCam RTSP Pro"),
-    ("camera-3", "Trạm 03 - Buồng Kiểm Định AI Lab", "Trạm Thử Nghiệm", "test_hornet_result.mp4", "YOLOv8 Test Rig"),
-    ("camera-4", "Trạm 04 - Bìa Rừng Phía Bắc", "Khu C - Vành Đai", "cam4.mp4", "HornetCam Outdoor"),
-    ("camera-5", "Trạm 05 - Vườn Cây Ăn Quả", "Khu D - Vườn Táo", "cam5.mp4", "HornetCam Outdoor"),
-    ("camera-6", "Trạm 06 - Dãy Thùng Ong Số 2", "Khu E - Trại Chính", "cam6.mp4", "HornetCam Pi4 CSI"),
-    ("camera-7", "Trạm 07 - Cổng Thu Phấn Phía Đông", "Khu F - Đồi Hoa", "cam7.mp4", "HornetCam RTSP Pro"),
-    ("camera-8", "Trạm 08 - Hành Lang Bảo Vệ Tổ", "Khu G - Vành Đai Nam", "cam8.mp4", "HornetCam Pi4 CSI"),
+    ("camera-1", "Trạm 01 – Cửa tổ trung tâm", "Khu A, dãy thùng ong chính", "cam2_hive.mp4", "Raspberry Pi 4 + camera CSI"),
+    ("camera-2", "Trạm 02 – Vườn hoa thụ phấn", "Khu B, bãi hoa", "cam3_field.mp4", "Camera IP RTSP"),
+    ("camera-3", "Trạm 03 – Khu thử nghiệm", "Bàn thử mô hình", "test_hornet_result.mp4", "Video thử nghiệm"),
+    ("camera-4", "Trạm 04 – Bìa rừng phía bắc", "Khu C, vành đai rừng", "cam4.mp4", "Camera ngoài trời"),
+    ("camera-5", "Trạm 05 – Vườn cây ăn quả", "Khu D, vườn táo", "cam5.mp4", "Camera ngoài trời"),
+    ("camera-6", "Trạm 06 – Dãy thùng ong số 2", "Khu E, trại chính", "cam6.mp4", "Raspberry Pi 4 + camera CSI"),
+    ("camera-7", "Trạm 07 – Cổng phía đông", "Khu F, đồi hoa", "cam7.mp4", "Camera IP RTSP"),
+    ("camera-8", "Trạm 08 – Hành lang phía nam", "Khu G, vành đai nam", "cam8.mp4", "Raspberry Pi 4 + camera CSI"),
 ]
+
+LEGACY_CAMERA_NAMES = {
+    "camera-1": ("Trạm 01 - Cửa Tổ Ong Trung Tâm",),
+    "camera-2": ("Trạm 02 - Vườn Hoa Thụ Phấn",),
+    "camera-3": ("Trạm 03 - Buồng Kiểm Định AI Lab",),
+    "camera-4": ("Trạm 04 - Bìa Rừng Phía Bắc",),
+    "camera-5": ("Trạm 05 - Vườn Cây Ăn Quả",),
+    "camera-6": ("Trạm 06 - Dãy Thùng Ong Số 2",),
+    "camera-7": ("Trạm 07 - Cổng Thu Phấn Phía Đông",),
+    "camera-8": ("Trạm 08 - Hành Lang Bảo Vệ Tổ",),
+}
 
 DEFAULT_RULES = [
     (
@@ -275,7 +286,7 @@ DEFAULT_RULES = [
         "rule-crabro-warning",
         "Cảnh báo mật độ Ong bắp cày châu Âu (Vespa crabro)",
         "camera-1",
-        "Trạm 01 - Cửa Tổ Ong Trung Tâm",
+        "Trạm 01 – Cửa tổ trung tâm",
         "hornet_warning",
         {"type": "species", "data": {"species": "Vespa_crabro", "minConfidence": 50, "description": "Ghi hình & gửi cảnh báo mức Warning"}},
         "notify_and_record",
@@ -372,6 +383,17 @@ def init_db() -> None:
             db.session.commit()
             print(f"✅ Đã khởi tạo {len(DEFAULT_CAMERAS)} trạm Camera mặc định.")
 
+        # Đổi tên trạm mẫu kiểu cũ ("Trạm 01 - Cửa Tổ Ong Trung Tâm") sang tên mới, cả trong nhật ký cũ
+        for cid, cname, cloc, _video, cmodel in DEFAULT_CAMERAS:
+            cam = db.session.get(Camera, cid)
+            if cam and cam.name in LEGACY_CAMERA_NAMES.get(cid, ()):
+                old_name = cam.name
+                cam.name, cam.location, cam.model = cname, cloc, cmodel
+                DetectionEvent.query.filter_by(camera_id=cid, camera_name=old_name).update(
+                    {"camera_name": cname, "location": cloc}
+                )
+        db.session.commit()
+
         if AutomationRule.query.count() == 0:
             for rid, rname, cam_id, cam_name, ev, cond, act, en, sched, days in DEFAULT_RULES:
                 db.session.add(
@@ -423,30 +445,126 @@ def _unsubscribe(q: qmod.Queue) -> None:
             pass
 
 
-ALERT_COOLDOWN = 30
 camera_last_alert: Dict[str, float] = {}
 camera_lock = threading.Lock()
 
-# ─── TELEGRAM ALERT (CHỈ GỬI KHI PHÁT HIỆN MỐI ĐE DỌA, BỎ QUA ONG MẬT AN TOÀN) ─
+# ─── CẤU HÌNH THÔNG BÁO ───────────────────────────────────────────────────────
+# Luồng gửi: camera/ảnh → YOLO → có ong bắp cày (đạt mức tối thiểu) và trạm đã qua
+# thời gian chờ → lưu nhật ký → (1) đẩy SSE tới trang quản trị đang mở,
+# (2) gửi Telegram về điện thoại nếu đã cấu hình bot.
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
+NOTIFY_SETTING_KEY = "notify_config"
+NOTIFY_DEFAULTS = {
+    "telegramEnabled": True,
+    "telegramToken": "",
+    "telegramChatId": "",
+    "minSeverity": "warning",      # warning = báo cả loài cần theo dõi; critical = chỉ loài nguy hiểm
+    "cooldownSeconds": 30,         # mỗi trạm gửi tối đa 1 cảnh báo trong khoảng này
+}
+SEVERITY_RANK = {"info": 0, "warning": 1, "critical": 2}
+_notify_cache: Dict[str, object] = {"at": 0.0, "cfg": None}
+_last_telegram: Dict[str, object] = {"ok": None, "at": None, "error": None}
+
+
+def get_notify_config(fresh: bool = False) -> dict:
+    now_ts = time.time()
+    if not fresh and _notify_cache["cfg"] is not None and now_ts - float(_notify_cache["at"]) < 5:
+        return dict(_notify_cache["cfg"])  # type: ignore[arg-type]
+    cfg = dict(NOTIFY_DEFAULTS)
+    try:
+        with app.app_context():
+            row = db.session.get(Setting, NOTIFY_SETTING_KEY)
+            if row and row.value:
+                cfg.update(json.loads(row.value))
+    except Exception:
+        pass
+    cfg["tokenSource"] = "db" if cfg.get("telegramToken") else ("env" if TELEGRAM_TOKEN else "none")
+    if not cfg.get("telegramToken"):
+        cfg["telegramToken"] = TELEGRAM_TOKEN
+    if not cfg.get("telegramChatId"):
+        cfg["telegramChatId"] = TELEGRAM_CHAT_ID
+    _notify_cache.update({"at": now_ts, "cfg": dict(cfg)})
+    return cfg
+
+
+def alert_cooldown() -> float:
+    try:
+        return max(5.0, float(get_notify_config().get("cooldownSeconds", 30)))
+    except Exception:
+        return 30.0
+
+
+MONITOR_SETTING_KEY = "monitor_config"
+MONITOR_DEFAULTS = {"enabled": False, "intervalSeconds": 2.0}
+_monitor_cache: Dict[str, object] = {"at": 0.0, "cfg": None}
+
+
+def get_monitor_config(fresh: bool = False) -> dict:
+    """Giám sát liên tục: máy chủ tự quét các trạm kể cả khi không ai mở xem."""
+    now_ts = time.time()
+    if not fresh and _monitor_cache["cfg"] is not None and now_ts - float(_monitor_cache["at"]) < 5:
+        return dict(_monitor_cache["cfg"])  # type: ignore[arg-type]
+    cfg = dict(MONITOR_DEFAULTS)
+    try:
+        with app.app_context():
+            row = db.session.get(Setting, MONITOR_SETTING_KEY)
+            if row and row.value:
+                cfg.update(json.loads(row.value))
+    except Exception:
+        pass
+    _monitor_cache.update({"at": now_ts, "cfg": dict(cfg)})
+    return cfg
+
+
+def should_alert(summary: dict) -> bool:
+    """Có gửi cảnh báo hay không: phải có ong gây hại và đạt mức tối thiểu đã cài."""
+    if summary.get("threatCount", 0) <= 0:
+        return False
+    min_rank = SEVERITY_RANK.get(str(get_notify_config().get("minSeverity", "warning")), 1)
+    return SEVERITY_RANK.get(summary.get("overallSeverity", "info"), 0) >= min_rank
+
+
+def _telegram_call(method: str, data: dict, files: Optional[dict] = None) -> Tuple[bool, str]:
+    cfg = get_notify_config()
+    token = cfg.get("telegramToken")
+    if not token or not cfg.get("telegramChatId"):
+        return False, "Chưa cài mã bot hoặc mã cuộc trò chuyện Telegram"
+    try:
+        res = req.post(
+            f"https://api.telegram.org/bot{token}/{method}",
+            data={"chat_id": cfg["telegramChatId"], **data},
+            files=files,
+            timeout=10,
+        )
+        body = res.json() if res.headers.get("content-type", "").startswith("application/json") else {}
+        if res.ok and body.get("ok"):
+            return True, ""
+        return False, str(body.get("description") or f"HTTP {res.status_code}")
+    except Exception as exc:
+        return False, str(exc)
+
+
+def _record_telegram(ok: bool, error: str) -> None:
+    _last_telegram.update({"ok": ok, "at": datetime.now().isoformat(), "error": error or None})
+
+
+SEVERITY_TEXT = {"critical": "Nguy hiểm", "warning": "Cần theo dõi", "info": "Thông tin"}
+
 
 def send_telegram(event: dict) -> None:
-    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+    cfg = get_notify_config()
+    if not cfg.get("telegramEnabled") or not cfg.get("telegramToken") or not cfg.get("telegramChatId"):
         return
-    if event.get("threatCount", event.get("count", 0)) == 0:
-        return
-
-    severity_emoji = {"critical": "🚨", "warning": "⚠️", "info": "ℹ️"}
-    emoji = severity_emoji.get(event.get("overallSeverity", "info"), "🐝")
+    species = (event.get("dominantCommonName") or event.get("dominantSpecies") or "Chưa rõ loài")
+    species = str(species).split(" (")[0].replace("_", " ")
     caption = (
-        f"{emoji} *Cảnh báo HornetAI!*\n"
-        f"📍 *Trạm:* {event.get('cameraName')} – {event.get('location')}\n"
-        f"🐝 *Loài chủ đạo:* {event.get('dominantCommonName') or event.get('dominantSpecies', 'Không rõ')}\n"
-        f"🔢 *Mối đe dọa:* {event.get('threatCount', event.get('count', 0))} cá thể\n"
-        f"⏰ *Thời gian:* {str(event.get('timestamp', ''))[:19].replace('T', ' ')}\n"
-        f"🛡️ *Xử lý:* {event.get('recommendedAction', 'Đang giám sát')}"
+        f"HornetAI – {SEVERITY_TEXT.get(event.get('overallSeverity', 'info'), 'Cảnh báo')}\n"
+        f"{event.get('threatCount', event.get('count', 0))} con {species}\n"
+        f"Trạm: {event.get('cameraName')} ({event.get('location')})\n"
+        f"Lúc: {str(event.get('timestamp', ''))[:19].replace('T', ' ')}\n"
+        f"Nên làm: {event.get('recommendedAction', 'Kiểm tra cửa tổ')}"
     )
     ann_file = event.get("annotatedFilename")
     img_path = (
@@ -454,18 +572,14 @@ def send_telegram(event: dict) -> None:
         if ann_file and os.path.exists(os.path.join(DETECTION_FOLDER, ann_file))
         else os.path.join(UPLOAD_FOLDER, event.get("filename", ""))
     )
-    if not os.path.exists(img_path):
-        return
-    try:
+    if os.path.isfile(img_path):
         with open(img_path, "rb") as photo:
-            req.post(
-                f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendPhoto",
-                data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption, "parse_mode": "Markdown"},
-                files={"photo": photo},
-                timeout=10,
-            )
-    except Exception as exc:
-        print(f"❌ Telegram error: {exc}")
+            ok, err = _telegram_call("sendPhoto", {"caption": caption}, files={"photo": photo})
+    else:
+        ok, err = _telegram_call("sendMessage", {"text": caption})
+    _record_telegram(ok, err)
+    if not ok:
+        print(f"❌ Telegram: {err}")
 
 
 # ─── DETECTION HELPERS ────────────────────────────────────────────────────────
@@ -716,8 +830,8 @@ def persist_and_dispatch_event(
         db.session.add(db_event)
         db.session.commit()
 
-    # Chỉ bắn SSE / Telegram cảnh báo khi phát hiện loài gây hại (threatCount > 0)
-    if summary["threatCount"] > 0:
+    # Chỉ đẩy SSE / Telegram khi có ong gây hại đạt mức tối thiểu đã cài
+    if should_alert(summary):
         _publish(event)
         threading.Thread(target=send_telegram, args=(event,), daemon=True).start()
 
@@ -897,13 +1011,20 @@ def login():
     return jsonify({"token": access_token, "user": user.to_dict()})
 
 
+def _require_admin():
+    """Trả về phản hồi lỗi nếu người gọi không phải quản trị viên, ngược lại None."""
+    if get_jwt().get("role") != "admin":
+        return jsonify({"error": "Chỉ quản trị viên được làm việc này"}), 403
+    return None
+
+
 @app.route("/auth/register", methods=["POST"])
 def register():
     data = request.get_json() or {}
     username = (data.get("username") or "").strip()
     password = data.get("password") or ""
     full_name = (data.get("full_name") or "").strip()
-    role = data.get("role", "worker")
+    role = "worker"  # tự đăng ký chỉ tạo tài khoản người vận hành; quyền quản trị do admin cấp
 
     if not username or not password or not full_name:
         return jsonify({"error": "Vui lòng nhập đầy đủ thông tin"}), 400
@@ -952,6 +1073,7 @@ def change_password():
 
 # Endpoints tương thích userService.ts trong Settings -> User Tab
 @app.route("/api/v1/users/profiles", methods=["GET"])
+@jwt_required()
 def list_user_profiles():
     users = User.query.filter_by(is_active=True).all()
     return jsonify([u.to_dict() for u in users])
@@ -966,7 +1088,11 @@ def get_user_profile(username: str):
 
 
 @app.route("/api/v1/users/profile", methods=["POST"])
+@jwt_required()
 def create_user_profile():
+    denied = _require_admin()
+    if denied:
+        return denied
     if request.content_type and "multipart/form-data" in request.content_type:
         username = (request.form.get("username") or "").strip()
         full_name = (request.form.get("full_name") or "").strip()
@@ -989,7 +1115,13 @@ def create_user_profile():
         avatar_url = data.get("avatar_url")
 
     if not username or not full_name:
-        return jsonify({"error": "username và full_name là bắt buộc"}), 400
+        return jsonify({"error": "Cần nhập họ tên và tên đăng nhập"}), 400
+    if len(username) < 3:
+        return jsonify({"error": "Tên đăng nhập phải ít nhất 3 ký tự"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Mật khẩu phải ít nhất 6 ký tự"}), 400
+    if role not in ("admin", "worker"):
+        return jsonify({"error": "Vai trò không hợp lệ"}), 400
     if User.query.filter_by(username=username).first():
         return jsonify({"error": "Tên đăng nhập đã tồn tại"}), 409
 
@@ -1001,7 +1133,14 @@ def create_user_profile():
 
 
 @app.route("/api/v1/users/profile/<username>", methods=["DELETE"])
+@jwt_required()
 def delete_user_profile(username: str):
+    denied = _require_admin()
+    if denied:
+        return denied
+    me = db.session.get(User, int(get_jwt_identity()))
+    if me and me.username == username:
+        return jsonify({"error": "Không thể tự khoá tài khoản của chính mình"}), 400
     if username == "admin":
         return jsonify({"error": "Không thể xóa tài khoản quản trị mặc định"}), 400
     user = User.query.filter_by(username=username).first()
@@ -1019,7 +1158,7 @@ def delete_user_profile(username: str):
 @app.route("/settings", methods=["GET"])
 @jwt_required(optional=True)
 def get_settings():
-    settings = Setting.query.all()
+    settings = Setting.query.filter(Setting.key.notin_([NOTIFY_SETTING_KEY, MONITOR_SETTING_KEY])).all()
     result = {}
     for s in settings:
         try:
@@ -1164,7 +1303,7 @@ def get_camera_by_name(name: str):
 @app.route("/api/v1/cameras", methods=["POST"])
 @app.route("/api/v1/cameras/", methods=["POST"])
 @app.route("/api/v1/cameras/with-filters", methods=["POST"])
-@jwt_required(optional=True)
+@jwt_required()
 def create_camera():
     if request.content_type and "multipart/form-data" in request.content_type:
         name = (request.form.get("name") or "").strip()
@@ -1181,7 +1320,7 @@ def create_camera():
         filters_raw = data.get("filters", [])
 
     if not name or not rtsp_url:
-        return jsonify({"error": "Vui lòng nhập Tên trạm camera và Nguồn luồng (RTSP / Video / 0)"}), 400
+        return jsonify({"error": "Cần nhập tên trạm và nguồn video"}), 400
 
     try:
         filters = json.loads(filters_raw) if isinstance(filters_raw, str) else filters_raw
@@ -1205,7 +1344,7 @@ def create_camera():
 
 
 @app.route("/api/v1/cameras/<cam_id>", methods=["PUT", "PATCH"])
-@jwt_required(optional=True)
+@jwt_required()
 def update_camera(cam_id: str):
     cam = db.session.get(Camera, cam_id)
     if not cam:
@@ -1228,11 +1367,12 @@ def update_camera(cam_id: str):
         cam.status = payload.get("status")
 
     db.session.commit()
+    _thumb_cache.pop(cam_id, None)  # nguồn có thể đã đổi: ảnh xem trước cũ không còn đúng
     return jsonify(cam.to_dict())
 
 
 @app.route("/api/v1/cameras/<cam_id>", methods=["DELETE"])
-@jwt_required(optional=True)
+@jwt_required()
 def delete_camera(cam_id: str):
     cam = db.session.get(Camera, cam_id)
     if not cam:
@@ -1267,7 +1407,7 @@ def get_streams_status():
     cameras = Camera.query.filter_by(is_active=True, status="online").all()
     return jsonify({
         "active_streams": [
-            {"camera_id": c.id, "status": c.status, "stream_url": f"http://localhost:5000/stream/{c.id}"}
+            {"camera_id": c.id, "status": c.status, "stream_url": f"/stream/{c.id}"}
             for c in cameras
         ]
     })
@@ -1279,7 +1419,7 @@ def get_streams_urls():
     return jsonify([
         {
             "camera_id": c.id,
-            "hls_url": f"http://localhost:5000/stream/{c.id}",
+            "hls_url": f"/stream/{c.id}",
             "status": c.status,
             "with_detection": True,
         }
@@ -1393,7 +1533,7 @@ def detect_live_webcam_frame():
     if log_event and summary["threatCount"] > 0:
         with camera_lock:
             now_ts = time.time()
-            if now_ts - camera_last_alert.get(cam_id, 0) > ALERT_COOLDOWN:
+            if now_ts - camera_last_alert.get(cam_id, 0) > alert_cooldown():
                 camera_last_alert[cam_id] = now_ts
                 ev = persist_and_dispatch_event(
                     detections=detections,
@@ -1427,6 +1567,9 @@ def ingest_raspberry_pi_event():
     cam_id = request.form.get("cameraId", "rpi4-node-01")
     cam_name = request.form.get("cameraName", "Raspberry Pi 4 - Cửa Tổ")
     location = request.form.get("location", "Trạm IoT Ngoài Trời")
+    station = db.session.get(Camera, cam_id)
+    if station is not None:
+        cam_name, location = station.name, station.location or location
     temp_raw = request.form.get("temperature")
     hum_raw = request.form.get("humidity")
     temperature = float(temp_raw) if temp_raw not in (None, "") else None
@@ -1482,9 +1625,25 @@ def get_history_event(event_id: str):
 @app.route("/history", methods=["DELETE"])
 @jwt_required()
 def clear_history():
-    DetectionEvent.query.delete()
+    denied = _require_admin()
+    if denied:
+        return denied
+    # Chỉ xoá ảnh do nhật ký tạo ra; video mẫu trong uploads giữ nguyên
+    removed = 0
+    for ev in DetectionEvent.query.all():
+        for folder, name in ((UPLOAD_FOLDER, ev.filename), (DETECTION_FOLDER, ev.annotated_filename)):
+            if name and name.lower().endswith((".jpg", ".jpeg", ".png")):
+                path = os.path.join(folder, name)
+                if os.path.isfile(path):
+                    try:
+                        os.remove(path)
+                        removed += 1
+                    except OSError:
+                        pass
+    count = DetectionEvent.query.delete()
     db.session.commit()
-    return jsonify({"message": "Đã xóa toàn bộ lịch sử nhận diện"})
+    _thumb_cache.clear()
+    return jsonify({"message": "Đã xoá toàn bộ nhật ký", "events": count, "files": removed})
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1524,6 +1683,8 @@ def _resolve_stream_target(source_key: str) -> Tuple[object, str, str, str]:
         cam = db.session.get(Camera, source_key)
         if cam:
             raw = (cam.rtsp_url or "").strip()
+            if raw.lower() == "iot":
+                return os.path.join(UPLOAD_FOLDER, "__iot_no_stream__"), cam.id, cam.name, cam.location or ""
             if raw.isdigit():
                 return int(raw), cam.id, cam.name, cam.location or "Live Camera"
             if raw.startswith(("rtsp://", "rtsps://", "http://", "https://")):
@@ -1551,9 +1712,19 @@ class SharedStreamWorker:
     def add_viewer(self) -> None:
         with self.lock:
             self.viewers += 1
-            if not self.running:
-                self.running = True
-                threading.Thread(target=self._loop, daemon=True).start()
+            self._start_locked()
+
+    def ensure_running(self) -> None:
+        with self.lock:
+            self._start_locked()
+
+    def _start_locked(self) -> None:
+        if not self.running:
+            self.running = True
+            threading.Thread(target=self._loop, daemon=True).start()
+
+    def _background_wanted(self) -> bool:
+        return bool(get_monitor_config().get("enabled")) and self.source_key in _monitored_ids
 
     def remove_viewer(self) -> None:
         with self.lock:
@@ -1579,7 +1750,8 @@ class SharedStreamWorker:
         try:
             while True:
                 with self.lock:
-                    if self.viewers <= 0:
+                    viewers_now = self.viewers
+                    if self.viewers <= 0 and not self._background_wanted():
                         if idle_since is None:
                             idle_since = time.time()
                         elif time.time() - idle_since > 5.0:
@@ -1602,7 +1774,7 @@ class SharedStreamWorker:
                 if summary["threatCount"] > 0:
                     with camera_lock:
                         now_ts = time.time()
-                        if now_ts - camera_last_alert.get(cam_id, 0) > ALERT_COOLDOWN:
+                        if now_ts - camera_last_alert.get(cam_id, 0) > alert_cooldown():
                             camera_last_alert[cam_id] = now_ts
                             threading.Thread(
                                 target=persist_and_dispatch_event,
@@ -1618,7 +1790,16 @@ class SharedStreamWorker:
                         self._frame_seq += 1
                         self._cond.notify_all()
 
-                time.sleep(0.08)
+                if viewers_now > 0:
+                    time.sleep(0.08)
+                else:
+                    # Không ai xem: chỉ quét thưa để đỡ tốn máy
+                    interval = float(get_monitor_config().get("intervalSeconds", 2.0))
+                    if is_file:
+                        # Video mẫu: nhảy tới đúng thời điểm như đang phát thật
+                        fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, cap.get(cv2.CAP_PROP_POS_FRAMES) + int(fps * interval))
+                    time.sleep(interval)
         finally:
             cap.release()
             with self._cond:
@@ -1635,6 +1816,68 @@ def _get_worker(source_key: str) -> SharedStreamWorker:
         if source_key not in _stream_workers:
             _stream_workers[source_key] = SharedStreamWorker(source_key)
         return _stream_workers[source_key]
+
+
+_monitored_ids: set = set()
+
+
+def _monitor_loop() -> None:
+    """Mỗi 10 giây: nếu bật giám sát liên tục thì giữ cho mọi trạm phát video được luôn được quét."""
+    global _monitored_ids
+    while True:
+        try:
+            cfg = get_monitor_config()
+            with app.app_context():
+                cams = Camera.query.filter_by(is_active=True).all()
+                ids = {
+                    c.id for c in cams
+                    if (c.status or "online") != "offline" and _camera_source(c)[0] in ("rtsp", "usb", "file")
+                }
+            _monitored_ids = ids if cfg.get("enabled") else set()
+            for cid in _monitored_ids:
+                _get_worker(cid).ensure_running()
+        except Exception as exc:
+            print(f"⚠️ Giám sát liên tục: {exc}")
+        time.sleep(10)
+
+
+@app.route("/api/v1/monitor/config", methods=["GET"])
+@jwt_required()
+def get_monitor_settings():
+    cfg = get_monitor_config(fresh=True)
+    with _workers_lock:
+        running = sorted(k for k, w in _stream_workers.items() if w.running)
+    return jsonify({
+        "enabled": bool(cfg.get("enabled")),
+        "intervalSeconds": float(cfg.get("intervalSeconds", 2.0)),
+        "scanning": running,
+    })
+
+
+@app.route("/api/v1/monitor/config", methods=["PUT"])
+@jwt_required()
+def save_monitor_settings():
+    denied = _require_admin()
+    if denied:
+        return denied
+    data = request.get_json() or {}
+    row = db.session.get(Setting, MONITOR_SETTING_KEY)
+    stored = json.loads(row.value) if row and row.value else {}
+    if "enabled" in data:
+        stored["enabled"] = bool(data["enabled"])
+    if "intervalSeconds" in data:
+        try:
+            stored["intervalSeconds"] = float(min(30, max(0.5, float(data["intervalSeconds"]))))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Khoảng quét phải là số giây"}), 400
+    value = json.dumps(stored)
+    if row:
+        row.value = value
+    else:
+        db.session.add(Setting(key=MONITOR_SETTING_KEY, value=value))
+    db.session.commit()
+    _monitor_cache["cfg"] = None
+    return get_monitor_settings()
 
 
 @app.route("/stream/<path:source_key>")
@@ -1691,107 +1934,182 @@ def serve_garden_video(filename: str):
     return resp
 
 
-GARDEN_STATIONS_CATALOG = [
-    {
-        "id": "garden-01",
-        "code": "TRẠM 01",
-        "name": "Khe Cửa Thùng Ong Số 01",
-        "zone": "Khu A • Dãy Thùng Gỗ Sồi",
-        "videoFile": "cam2_hive.mp4",
-        "habitatNote": "Góc quan sát nội soi từ khe cửa tổ (5.5 mm) hướng ra ánh sáng vườn, theo dõi lưu lượng ong thợ ra vào.",
-        "tempC": 33.8,
-        "humidityPct": 68,
-        "mapX": 22,
-        "mapY": 54,
-    },
-    {
-        "id": "garden-02",
-        "code": "TRẠM 02",
-        "name": "Cầu Sáp Mật & Đàn Ong Thợ",
-        "zone": "Khu B • Khung Cầu Trung Tâm",
-        "videoFile": "cam3_field.mp4",
-        "habitatNote": "Quan sát cận cảnh ong bắp cày đáp xuống thanh cầu gỗ trên bánh sáp mật để tấn công ong mật.",
-        "tempC": 32.4,
-        "humidityPct": 71,
-        "mapX": 46,
-        "mapY": 36,
-    },
-    {
-        "id": "garden-03",
-        "code": "TRẠM 03",
-        "name": "Hành Lang Bay Bìa Rừng",
-        "zone": "Khu C • Vành Đai Phía Bắc",
-        "videoFile": "cam4.mp4",
-        "habitatNote": "Camera tốc độ cao bắt quỹ đạo bay lơ lửng của ong bắp cày trinh sát từ bìa rừng tiến vào vườn.",
-        "tempC": 29.6,
-        "humidityPct": 76,
-        "mapX": 74,
-        "mapY": 24,
-    },
-    {
-        "id": "garden-04",
-        "code": "TRẠM 04",
-        "name": "Thềm Đáp Cửa Tổ Khu D",
-        "zone": "Khu D • Vườn Cây Ăn Quả",
-        "videoFile": "cam5.mp4",
-        "habitatNote": "Điểm nóng giao tranh trực tiếp tại thềm đáp khi nhiều cá thể ong bắp cày áp sát cửa tổ.",
-        "tempC": 31.9,
-        "humidityPct": 70,
-        "mapX": 62,
-        "mapY": 62,
-    },
-    {
-        "id": "garden-05",
-        "code": "TRẠM 05",
-        "name": "Thân Cổ Thụ Ven Trại",
-        "zone": "Khu E • Trạm Trinh Sát Nhựa Cây",
-        "videoFile": "cam6.mp4",
-        "habitatNote": "Theo dõi ong bắp cày đậu trên vỏ cây cổ thụ gặm nhựa và định vị mùi pheromone tổ ong mật.",
-        "tempC": 28.8,
-        "humidityPct": 79,
-        "mapX": 83,
-        "mapY": 55,
-    },
-    {
-        "id": "garden-06",
-        "code": "TRẠM 06",
-        "name": "Buồng Nhộng & Ô Lục Giác",
-        "zone": "Khu F • Nội Tổ Sinh Sản",
-        "videoFile": "cam7.mp4",
-        "habitatNote": "Ống kính macro kiểm tra sự phát triển của trứng và ấu trùng ong chúa/ong thợ bên trong lỗ sáp.",
-        "tempC": 34.6,
-        "humidityPct": 64,
-        "mapX": 34,
-        "mapY": 74,
-    },
-    {
-        "id": "garden-07",
-        "code": "TRẠM 07",
-        "name": "Khối Cầu Nhiệt Phòng Thủ",
-        "zone": "Khu G • Sân Đáp Trại Nam",
-        "videoFile": "cam8.mp4",
-        "habitatNote": "Ghi nhận hiện tượng hàng trăm ong mật quây kín tạo nhiệt (Heat-Balling 46°C) vô hiệu hóa ong bắp cày xâm nhập.",
-        "tempC": 35.2,
-        "humidityPct": 66,
-        "mapX": 52,
-        "mapY": 80,
-    },
-]
+def _camera_source(cam: Camera) -> Tuple[str, Optional[str]]:
+    """Loại nguồn của trạm: rtsp (camera IP), usb (camera gắn máy chủ) hoặc file (video mẫu trong uploads)."""
+    raw = (cam.rtsp_url or "").strip()
+    if raw.lower() == "iot":
+        return "iot", None
+    if raw.isdigit():
+        return "usb", None
+    if raw.startswith(("rtsp://", "rtsps://", "http://", "https://")):
+        return "rtsp", None
+    if raw and (Path(UPLOAD_FOLDER) / raw).is_file():
+        return "file", raw
+    return "missing", None
 
 
 @app.route("/api/v1/garden/stations", methods=["GET"])
 def list_garden_stations():
+    """Danh sách trạm lấy từ bảng cameras (nguồn dữ liệu duy nhất) kèm số liệu thật từ nhật ký."""
+    since = datetime.now() - timedelta(hours=24)
     stations = []
-    for st in GARDEN_STATIONS_CATALOG:
-        vpath = Path(UPLOAD_FOLDER) / st["videoFile"]
-        if vpath.exists():
-            stations.append({
-                **st,
-                "videoUrl": f"/api/v1/garden/video/{st['videoFile']}",
-                "mjpegUrl": f"/stream/{st['videoFile']}",
-                "online": True,
-            })
+    for cam in Camera.query.filter_by(is_active=True).order_by(Camera.id).all():
+        kind, video_file = _camera_source(cam)
+        last = (
+            DetectionEvent.query.filter_by(camera_id=cam.id)
+            .order_by(DetectionEvent.timestamp.desc())
+            .first()
+        )
+        climate = (
+            DetectionEvent.query.filter(
+                DetectionEvent.camera_id == cam.id, DetectionEvent.temperature.isnot(None)
+            )
+            .order_by(DetectionEvent.timestamp.desc())
+            .first()
+        )
+        recent = DetectionEvent.query.filter(
+            DetectionEvent.camera_id == cam.id, DetectionEvent.timestamp >= since
+        ).all()
+        stations.append({
+            "id": cam.id,
+            "name": cam.name,
+            "location": cam.location or "",
+            "device": cam.model or "",
+            "sourceType": kind,
+            "source": cam.rtsp_url or "",
+            "videoUrl": f"/api/v1/garden/video/{video_file}" if video_file else None,
+            "streamUrl": f"/stream/{cam.id}",
+            "thumbnailUrl": f"/api/v1/cameras/{cam.id}/thumbnail",
+            "status": cam.status or "online",
+            "online": (cam.status or "online") != "offline" and kind != "missing",
+            "streamable": kind in ("rtsp", "usb", "file"),
+            "events24h": len(recent),
+            "threats24h": sum(1 for e in recent if e.overall_severity in ("critical", "warning")),
+            "lastEventAt": last.timestamp.isoformat() if last else None,
+            "lastSeverity": last.overall_severity if last else None,
+            "lastSpecies": last.dominant_species if last else None,
+            "lastImage": f"/detections/{last.annotated_filename}" if last and last.annotated_filename else None,
+            "temperature": climate.temperature if climate else None,
+            "humidity": climate.humidity if climate else None,
+        })
     return jsonify(stations)
+
+
+_thumb_cache: Dict[str, bytes] = {}
+
+
+@app.route("/api/v1/cameras/<cam_id>/thumbnail", methods=["GET"])
+def camera_thumbnail(cam_id: str):
+    """Ảnh xem trước nhẹ (không chạy YOLO): một khung hình đầu video, hoặc ảnh phát hiện gần nhất."""
+    cam = db.session.get(Camera, cam_id)
+    if not cam:
+        return jsonify({"error": "Không tìm thấy trạm"}), 404
+    if cam_id in _thumb_cache:
+        return Response(_thumb_cache[cam_id], mimetype="image/jpeg", headers={"Cache-Control": "max-age=300"})
+    kind, video_file = _camera_source(cam)
+    jpeg: Optional[bytes] = None
+    if kind == "file" and video_file:
+        cap = cv2.VideoCapture(os.path.join(UPLOAD_FOLDER, video_file))
+        try:
+            total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+            if total > 30:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, min(total // 3, 300))
+            ok, frame = cap.read()
+            if ok:
+                h, w = frame.shape[:2]
+                if w > 640:
+                    frame = cv2.resize(frame, (640, int(h * 640 / w)))
+                ret, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+                if ret:
+                    jpeg = buf.tobytes()
+        finally:
+            cap.release()
+    if jpeg is None:
+        last = (
+            DetectionEvent.query.filter_by(camera_id=cam_id)
+            .order_by(DetectionEvent.timestamp.desc())
+            .first()
+        )
+        if last and last.annotated_filename:
+            path = os.path.join(DETECTION_FOLDER, last.annotated_filename)
+            if os.path.isfile(path):
+                with open(path, "rb") as fh:
+                    jpeg = fh.read()
+    if jpeg is None:
+        return jsonify({"error": "Chưa có ảnh xem trước"}), 404
+    _thumb_cache[cam_id] = jpeg
+    return Response(jpeg, mimetype="image/jpeg", headers={"Cache-Control": "max-age=300"})
+
+
+# ─── CÀI ĐẶT THÔNG BÁO (CHỈ ADMIN) ────────────────────────────────────────────
+def _mask_token(token: str) -> str:
+    return f"••••{token[-4:]}" if token else ""
+
+
+@app.route("/api/v1/notify/config", methods=["GET"])
+@jwt_required()
+def get_notify_settings():
+    cfg = get_notify_config(fresh=True)
+    with _sub_lock:
+        listeners = len(_subscribers)
+    return jsonify({
+        "telegramEnabled": bool(cfg.get("telegramEnabled")),
+        "telegramChatId": cfg.get("telegramChatId", ""),
+        "telegramTokenMasked": _mask_token(cfg.get("telegramToken", "")),
+        "hasTelegramToken": bool(cfg.get("telegramToken")),
+        "tokenSource": cfg.get("tokenSource"),
+        "minSeverity": cfg.get("minSeverity", "warning"),
+        "cooldownSeconds": int(cfg.get("cooldownSeconds", 30)),
+        "lastTelegram": _last_telegram,
+        "liveListeners": listeners,
+    })
+
+
+@app.route("/api/v1/notify/config", methods=["PUT"])
+@jwt_required()
+def save_notify_settings():
+    if get_jwt().get("role") != "admin":
+        return jsonify({"error": "Chỉ quản trị viên được đổi cài đặt thông báo"}), 403
+    data = request.get_json() or {}
+    row = db.session.get(Setting, NOTIFY_SETTING_KEY)
+    stored = json.loads(row.value) if row and row.value else {}
+    if "telegramEnabled" in data:
+        stored["telegramEnabled"] = bool(data["telegramEnabled"])
+    if "telegramChatId" in data:
+        stored["telegramChatId"] = str(data["telegramChatId"]).strip()
+    if data.get("clearTelegramToken"):
+        stored["telegramToken"] = ""
+    elif str(data.get("telegramToken") or "").strip():
+        stored["telegramToken"] = str(data["telegramToken"]).strip()
+    if data.get("minSeverity") in ("warning", "critical"):
+        stored["minSeverity"] = data["minSeverity"]
+    if "cooldownSeconds" in data:
+        try:
+            stored["cooldownSeconds"] = int(min(3600, max(5, int(data["cooldownSeconds"]))))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Thời gian chờ phải là số giây"}), 400
+    value = json.dumps(stored, ensure_ascii=False)
+    if row:
+        row.value = value
+    else:
+        db.session.add(Setting(key=NOTIFY_SETTING_KEY, value=value))
+    db.session.commit()
+    _notify_cache["cfg"] = None
+    return get_notify_settings()
+
+
+@app.route("/api/v1/notify/test", methods=["POST"])
+@jwt_required()
+def test_notify():
+    _notify_cache["cfg"] = None
+    ok, err = _telegram_call(
+        "sendMessage",
+        {"text": "HornetAI: tin nhắn thử. Nếu bạn đọc được dòng này, cảnh báo ong bắp cày sẽ được gửi về đây."},
+    )
+    _record_telegram(ok, err)
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True})
 
 
 @app.route("/detections/<path:filename>", methods=["GET"])
@@ -1916,6 +2234,9 @@ def get_detection_context():
 
 # Khởi tạo DB ngay khi module được nạp (hỗ trợ cả `python app.py` lẫn `flask run` / WSGI)
 init_db()
+
+# Luồng giám sát liên tục (chỉ quét khi đã bật trong trang Quản trị → Camera vườn)
+threading.Thread(target=_monitor_loop, daemon=True, name="hornet-monitor").start()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", debug=False, port=5000, threaded=True)

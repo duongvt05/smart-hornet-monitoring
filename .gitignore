@@ -45,3 +45,12 @@ wasps/backend/uploads/07534760-b2e4-429b-9285-2583305186a0.mp4
 Thumbs.db
 .vscode/
 .idea/
+
+# Runtime data created when the backend runs locally
+wasps/backend/hornetai_local.db
+wasps/backend/*.db
+wasps/backend/uploads/*.jpg
+wasps/backend/detections/*.jpg
+
+# Report documents (kept outside the repo)
+baocao/

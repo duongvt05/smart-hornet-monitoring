@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,64 +6,62 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', Consolas, monospace;
+    --font-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-display: var(--font-sans);
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-    /* Nature-Tech Scientific Palette (Sensibee + Wildlife Insights + AMI) */
-    --background: 140 16% 96%;       /* #F2F6F3 - Alabaster Botanical Mist */
-    --foreground: 154 36% 10%;       /* #10231A - Deep Canopy Ink */
-    --card: 0 0% 100%;               /* #FFFFFF - Crisp Scientific Card */
-    --card-foreground: 154 36% 10%;
+    --background: 0 0% 100%;
+    --foreground: 40 6% 10%;          /* #1B1A17 */
+    --card: 0 0% 100%;
+    --card-foreground: 40 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 154 36% 10%;
-    --primary: 153 47% 18%;          /* #18432E - Rainforest Conservation Green */
-    --primary-foreground: 140 25% 97%;
-    --secondary: 144 18% 90%;        /* #E1ECE5 - Sage Mist */
-    --secondary-foreground: 154 36% 13%;
-    --muted: 142 15% 91%;
-    --muted-foreground: 152 12% 38%;
-    --accent: 38 90% 52%;            /* #F3A516 - Sensibee Pollinator Gold */
-    --accent-foreground: 154 40% 10%;
-    --destructive: 5 76% 54%;        /* #E34635 - WildSentinel Alert Coral */
-    --destructive-foreground: 0 0% 99%;
-    --border: 145 15% 84%;           /* #D0DDD4 */
-    --input: 145 15% 84%;
-    --ring: 153 47% 18%;
-    --chart-1: 5 76% 54%;            /* Vespa velutina - Coral Red */
-    --chart-2: 38 90% 50%;           /* Vespa crabro - Pollinator Amber */
-    --chart-3: 152 60% 36%;          /* Apis mellifera - Emerald Safe */
-    --chart-4: 204 78% 46%;          /* Vespula sp - Sky Blue */
-    --chart-5: 268 58% 54%;          /* Vespa mandarinia - Deep Violet */
-    --radius: 0.65rem;
+    --popover-foreground: 40 6% 10%;
+    --primary: 40 6% 10%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 11% 96%;          /* #F6F5F2 */
+    --secondary-foreground: 40 6% 10%;
+    --muted: 45 11% 96%;
+    --muted-foreground: 40 4% 40%;    /* #6B6862 */
+    --accent: 40 82% 50%;             /* #E8A317 mật ong */
+    --accent-foreground: 40 6% 10%;
+    --destructive: 4 76% 40%;         /* #B42318 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 45 9% 89%;              /* #E6E4DF */
+    --input: 45 7% 84%;
+    --ring: 40 82% 50%;
+    --chart-1: 4 76% 40%;
+    --chart-2: 30 89% 37%;
+    --chart-3: 40 82% 50%;
+    --chart-4: 153 67% 28%;
+    --chart-5: 40 4% 40%;
+    --radius: 0.625rem;
   }
 
   .dark {
-    /* MajeteWatch & WildSentinel Dark Camera-Trap Monitoring Mode */
-    --background: 155 28% 7%;        /* #0D1712 */
-    --foreground: 142 20% 93%;       /* #E9F1EC */
-    --card: 154 24% 10%;             /* #132019 */
-    --card-foreground: 142 20% 93%;
-    --popover: 154 24% 10%;
-    --popover-foreground: 142 20% 93%;
-    --primary: 150 58% 42%;          /* #2DB370 - Conservation Emerald */
-    --primary-foreground: 155 30% 7%;
-    --secondary: 154 20% 15%;
-    --secondary-foreground: 142 20% 92%;
-    --muted: 154 18% 15%;
-    --muted-foreground: 146 12% 64%;
-    --accent: 38 90% 54%;            /* #F4A922 */
-    --accent-foreground: 155 30% 8%;
-    --destructive: 5 78% 56%;
+    --background: 40 6% 8%;
+    --foreground: 45 11% 94%;
+    --card: 40 6% 11%;
+    --card-foreground: 45 11% 94%;
+    --popover: 40 6% 11%;
+    --popover-foreground: 45 11% 94%;
+    --primary: 45 11% 94%;
+    --primary-foreground: 40 6% 10%;
+    --secondary: 40 5% 16%;
+    --secondary-foreground: 45 11% 94%;
+    --muted: 40 5% 16%;
+    --muted-foreground: 40 5% 65%;
+    --accent: 40 82% 55%;
+    --accent-foreground: 40 6% 10%;
+    --destructive: 4 70% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 154 18% 18%;
-    --input: 154 18% 18%;
-    --ring: 150 58% 42%;
-    --chart-1: 5 80% 58%;
-    --chart-2: 38 92% 55%;
-    --chart-3: 150 62% 45%;
-    --chart-4: 202 82% 54%;
-    --chart-5: 270 68% 64%;
+    --border: 40 5% 20%;
+    --input: 40 5% 24%;
+    --ring: 40 82% 55%;
+    --chart-1: 4 70% 55%;
+    --chart-2: 30 80% 50%;
+    --chart-3: 40 82% 55%;
+    --chart-4: 153 50% 45%;
+    --chart-5: 40 5% 65%;
   }
 }
 
@@ -71,16 +69,44 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    font-feature-settings: "kern", "liga";
   }
-  h1, h2, h3, .font-display {
-    font-family: var(--font-display);
+  h1, h2, h3, h4 {
+    font-weight: 600;
     letter-spacing: -0.02em;
   }
   code, pre, .font-mono {
     font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  .container-site {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .eyebrow {
+    @apply text-sm font-medium text-muted-foreground;
+  }
+  .link-underline {
+    @apply underline decoration-[#1B1A17]/30 underline-offset-4 hover:decoration-[#1B1A17];
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-foreground text-background hover:bg-[#34322E];
+  }
+  .btn-secondary {
+    @apply btn border border-input bg-background hover:bg-muted;
+  }
+  .card-plain {
+    @apply rounded-xl border border-border bg-card;
   }
 }
 
@@ -102,3 +128,78 @@
 .ai-scan-beam {
   animation: aiScanSweep 3.2s ease-in-out infinite;
 }
+
+/* ─── Hiệu ứng trang chủ ─── */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+.reveal[data-from="left"] { transform: translate3d(-56px, 0, 0); }
+.reveal[data-from="right"] { transform: translate3d(56px, 0, 0); }
+.reveal[data-from="zoom"] { transform: scale(0.94); }
+.reveal[data-from="fade"] { transform: none; }
+.reveal.is-in { opacity: 1; transform: none; }
+
+@keyframes heroRise {
+  from { opacity: 0; transform: translate3d(0, 0.55em, 0); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.hero-in {
+  opacity: 0;
+  animation: heroRise 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+.hero-word { display: inline-block; white-space: pre; }
+
+@keyframes heroZoom {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+.hero-video { animation: heroZoom 9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+
+@keyframes livePing {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+.live-ping { animation: livePing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@keyframes scrollCue {
+  0% { transform: translateY(-4px); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateY(12px); opacity: 0; }
+}
+.scroll-cue { animation: scrollCue 1.8s ease-in-out infinite; }
+
+@keyframes marquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.marquee-track { animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+@keyframes honeyDrift {
+  to { background-position: 120px 208px; }
+}
+.honey-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104' viewBox='0 0 60 104'%3E%3Cpath d='M30 0l30 17.3v34.6L30 69.3 0 51.9V17.3zM30 69.3l30 17.4V104M30 69.3L0 86.7V104' fill='none' stroke='%23E8A317' stroke-opacity='.18' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-size: 60px 104px;
+  animation: honeyDrift 30s linear infinite;
+}
+
+.step-line { transform: scaleX(0); transform-origin: left; transition: transform 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.3s; }
+.is-in .step-line { transform: scaleX(1); }
+
+.lift { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s; }
+.lift:hover { transform: translateY(-6px); box-shadow: 0 22px 40px -24px rgba(27, 26, 23, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal[data-from] { opacity: 1; transform: none; transition: none; }
+  .hero-in { opacity: 1; animation: none; }
+  .hero-video, .live-ping, .scroll-cue, .marquee-track, .honey-pattern { animation: none; }
+  .step-line { transform: none; transition: none; }
+  .lift:hover { transform: none; }
+}
+
+/* Hiệu ứng trượt ngang không được tạo thanh cuộn ngang */
+html, body { overflow-x: clip; }

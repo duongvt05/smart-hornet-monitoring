@@ -16,21 +16,10 @@ const config: Config = {
         mono: ['var(--font-mono)', 'Consolas', 'monospace'],
       },
       colors: {
-        forest: {
-          DEFAULT: '#1F3A28',
-          deep: '#15271B',
-          soft: '#2F543B',
-          mist: '#E4ECE5',
-        },
         honey: {
-          DEFAULT: '#B86B11',
-          warm: '#D6831E',
-          pale: '#F6EAD4',
-          wax: '#EFE8D8',
-        },
-        terracotta: {
-          DEFAULT: '#B83726',
-          soft: '#F9E6E3',
+          DEFAULT: '#E8A317',
+          deep: '#8A5A00',
+          pale: '#FDF3DC',
         },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',

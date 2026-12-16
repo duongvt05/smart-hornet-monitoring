@@ -1,415 +1,542 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, BellRing, Camera, ChevronDown, Pause, Play, ScanSearch } from "lucide-react";
+import SiteHeader from "@/components/site/site-header";
+import { CountUp, Parallax, Reveal } from "@/components/site/motion";
+import SiteFooter from "@/components/site/site-footer";
+import { LevelBadge, SectionHeading } from "@/components/site/ui";
+import { useNotifications } from "@/lib/hooks/use-notifications";
 import {
-  Radio,
-  MapPin,
-  Bell,
-  BarChart3,
-  Cpu,
-  ShieldCheck,
-  ShieldAlert,
-  ArrowRight,
-  Camera,
-  Sparkles,
-  CheckCircle2,
-  Activity,
-} from "lucide-react";
-import PublicNavbar from "@/components/layout/public-navbar";
-import { Badge } from "@/components/ui/badge";
-import {
-  FALLBACK_SPECIES,
-  SpeciesInfo,
-  SystemOverview,
-  fetchSpeciesCatalog,
-  fetchSystemOverview,
-} from "@/lib/data/species";
-import { Detection, getDetections } from "@/lib/data/detections";
-import { resolveMediaUrl } from "@/lib/api-config";
+  HistoryEvent,
+  ModelInfo,
+  LEVELS,
+  SPECIES,
+  Station,
+  eventImage,
+  eventLevel,
+  fetchHistory,
+  fetchModelInfo,
+  fetchStations,
+  isThreat,
+  pct,
+  speciesOf,
+  splitStationName,
+  timeAgo,
+} from "@/lib/hornet";
+import { cn } from "@/lib/utils";
 
-export default function SensibeeInspiredHomePage() {
-  const [overview, setOverview] = useState<SystemOverview | null>(null);
-  const [species, setSpecies] = useState<SpeciesInfo[]>(FALLBACK_SPECIES);
-  const [recentSightings, setRecentSightings] = useState<Detection[]>([]);
+export default function HomePage() {
+  const { notifications, liveStatus } = useNotifications();
+  const [events, setEvents] = useState<HistoryEvent[]>([]);
+  const [stations, setStations] = useState<Station[]>([]);
+  const [model, setModel] = useState<ModelInfo | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    fetchSystemOverview().then(setOverview);
-    fetchSpeciesCatalog().then(setSpecies);
-    getDetections().then((list) => setRecentSightings(list.slice(0, 8)));
+  const load = useCallback(async () => {
+    const [h, s, m] = await Promise.allSettled([fetchHistory(500), fetchStations(), fetchModelInfo()]);
+    if (h.status === "fulfilled") setEvents(h.value);
+    if (s.status === "fulfilled") setStations(s.value);
+    if (m.status === "fulfilled") setModel(m.value);
+    setLoaded(true);
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Có cảnh báo mới từ máy chủ thì tải lại số liệu
+  useEffect(() => {
+    if (notifications.length) load();
+  }, [notifications.length, load]);
+
+  const since = Date.now() - 24 * 3600 * 1000;
+  const last24 = events.filter((e) => new Date(e.timestamp).getTime() >= since);
+  const threats24 = last24.filter(isThreat);
+  const stationsHit = new Set(threats24.map((e) => e.cameraId)).size;
+  const latest = events.find(isThreat) || events[0];
+  const recent = events.slice(0, 4);
+
+  const countBySpecies = useMemo(() => {
+    const m = new Map<string, number>();
+    events.forEach((e) => {
+      const k = speciesOf(e.dominantSpecies).key;
+      m.set(k, (m.get(k) || 0) + 1);
+    });
+    return m;
+  }, [events]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <PublicNavbar />
+    <div className="min-h-screen bg-background">
+      <SiteHeader overlay />
 
-      {/* 1. FULL-BLEED IMMERSIVE VIDEO HERO (SENSIBEE + NATURE-TECH STYLE) */}
-      <section className="relative min-h-[620px] flex items-center overflow-hidden bg-[#08150F] text-white">
-        {/* Looping Background Hornet/Apiary Video */}
-        <video
-          src={resolveMediaUrl("/api/v1/garden/video/cam4.mp4")}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 h-full w-full object-cover opacity-45 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#07130E]/95 via-[#0B1E16]/80 to-[#07130E]/65" />
-
-        <div className="container relative z-10 mx-auto px-4 lg:px-8 py-16 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Hero Copy */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-400/30 bg-emerald-950/60 px-4 py-1.5 text-xs font-mono text-emerald-300 backdrop-blur-sm">
-                <span className="h-2 w-2 rounded-full bg-[#2DB370] animate-pulse" />
-                AUTOMATED INSECT &amp; HORNET MONITORING FOR THE 21ST CENTURY
-              </div>
-
-              <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-bold leading-[1.08] tracking-tight">
-                Giám sát Côn trùng &amp;{" "}
-                <span className="text-[#F3A516]">Nhận diện Ong Bắp Cày</span>{" "}
-                Bằng Thị Giác AI Thời Gian Thực
-              </h1>
-
-              <p className="max-w-2xl text-base sm:text-lg text-slate-200/90 leading-relaxed">
-                Hệ thống trạm camera tự động chụp, khoanh vùng YOLOv8 đa loài và theo dõi đa dạng sinh học 24/7 — phát hiện tức thì{" "}
-                <strong className="text-white">Vespa velutina, Vespa mandarinia, Vespa crabro</strong> để bảo vệ đàn ong mật mà không gây hại côn trùng thụ phấn tự nhiên.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  href="/live-detection"
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-[#F3A516] px-6 py-3.5 text-sm font-bold text-[#0D1F17] shadow-lg hover:bg-[#f7b334] transition-all"
-                >
-                  <Radio className="h-4 w-4" />
-                  Mở Live Detection (7 Camera AI)
-                </Link>
-                <Link
-                  href="/map"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 transition-all"
-                >
-                  <MapPin className="h-4 w-4 text-[#2DB370]" />
-                  Bản đồ Phân bố Loài
-                </Link>
-                <Link
-                  href="/analytics"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/30 px-5 py-3.5 text-sm font-semibold text-slate-200 hover:bg-black/50 transition-all"
-                >
-                  <BarChart3 className="h-4 w-4 text-[#F3A516]" />
-                  Xem Analytics
-                </Link>
-              </div>
-
-              {/* Biodiversity & Field Telemetry Pulse */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-white/15">
-                <div>
-                  <p className="font-mono text-[11px] uppercase text-emerald-300/80">Trạm Camera</p>
-                  <p className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
-                    7 / 7 <span className="text-xs font-mono text-[#2DB370]">ONLINE</span>
-                  </p>
-                </div>
-                <div>
-                  <p className="font-mono text-[11px] uppercase text-emerald-300/80">Đa dạng Nhãn AI</p>
-                  <p className="font-display text-2xl sm:text-3xl font-bold text-[#F3A516] mt-0.5">
-                    {species.length} Loài
-                  </p>
-                </div>
-                <div>
-                  <p className="font-mono text-[11px] uppercase text-emerald-300/80">Lượt Ghi Nhận</p>
-                  <p className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
-                    {overview?.stats?.totalDetections ?? 247}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-mono text-[11px] uppercase text-emerald-300/80">Độ Trễ Quét</p>
-                  <p className="font-display text-2xl sm:text-3xl font-bold text-[#2DB370] mt-0.5">
-                    ~49 ms
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Floating Live AI Camera Trap Card (Sensibee / MajeteWatch Preview) */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/20 bg-[#0D1F17]/90 p-4 shadow-2xl backdrop-blur-md space-y-3.5">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="flex items-center gap-2 text-emerald-300 font-semibold">
-                    <span className="h-2 w-2 rounded-full bg-[#E34635] animate-ping" />
-                    LIVE STREAM • TRẠM CẦU SÁP KHU B
-                  </span>
-                  <span className="rounded bg-white/10 px-2 py-0.5 text-[#F3A516]">
-                    YOLOv8 Dual-Expert
-                  </span>
-                </div>
-
-                <div className="relative aspect-video rounded-xl overflow-hidden bg-black border border-white/15">
-                  <video
-                    src={resolveMediaUrl("/api/v1/garden/video/cam3_field.mp4")}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#F3A516] to-transparent ai-scan-beam" />
-                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 rounded-lg bg-black/75 px-3 py-2 backdrop-blur-sm flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-white">32.4°C • 71% RH • Lưới 5.5mm</span>
-                    <Link
-                      href="/live-detection"
-                      className="pointer-events-auto text-[#F3A516] font-semibold hover:underline"
-                    >
-                      Xem AI quét trực tiếp →
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-lg bg-white/5 p-2.5 border border-white/10">
-                    <p className="text-[10px] font-mono text-slate-400">ONG XÂM LẤN</p>
-                    <p className="font-display font-bold text-base text-[#E34635] mt-0.5">5 Loài</p>
-                  </div>
-                  <div className="rounded-lg bg-white/5 p-2.5 border border-white/10">
-                    <p className="text-[10px] font-mono text-slate-400">THỤ PHẤN CÓ LỢI</p>
-                    <p className="font-display font-bold text-base text-[#2DB370] mt-0.5">2 Loài</p>
-                  </div>
-                  <div className="rounded-lg bg-white/5 p-2.5 border border-white/10">
-                    <p className="text-[10px] font-mono text-slate-400">PHẢN VỆ ÂM</p>
-                    <p className="font-display font-bold text-base text-[#F3A516] mt-0.5">18 kHz</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. TRACEABLE VISUAL PROOF ARCHIVE (SENSIBEE SIGNATURE FEATURE) */}
-      <section className="py-14 lg:py-16 border-b border-border bg-card">
-        <div className="container mx-auto px-4 lg:px-8 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
-                TRACEABLE VISUAL EVIDENCE • LUỒNG ẢNH THỰC ĐỊA TỰ ĐỘNG
+      {/* ─── Mở đầu: video toàn màn hình ─── */}
+      <HeroVideo>
+        <div className="container-site relative flex min-h-[100svh] flex-col justify-end pb-10 pt-28 text-white sm:pb-14">
+          <div className="max-w-3xl">
+            <p className="hero-in inline-flex items-center gap-2.5 rounded-full border border-[rgba(255,255,255,0.25)] bg-[rgba(0,0,0,0.25)] px-3.5 py-1.5 text-sm backdrop-blur-md" style={{ ["--d" as string]: "100ms" }}>
+              <span className="relative flex h-2 w-2">
+                <span className={cn("absolute inset-0 rounded-full", liveStatus === "open" ? "live-ping bg-[#3DDC84]" : "bg-[#F0B43A]")} />
+                <span className={cn("relative h-2 w-2 rounded-full", liveStatus === "open" ? "bg-[#3DDC84]" : "bg-[#F0B43A]")} />
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold mt-1">
-                Hình ảnh Các Loài Vừa Được Camera Chụp &amp; Nhận Diện
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Mọi điểm dữ liệu thống kê đều gắn trực tiếp với bằng chứng hình ảnh thực tế, thời gian, vị trí trạm và độ tin cậy AI.
-              </p>
-            </div>
-            <Link
-              href="/alerts"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline shrink-0"
-            >
-              Mở toàn bộ Sighting Log &amp; Alerts
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+              {loaded && stations.length ? `Đang canh ${stations.length} trạm quanh trại ong` : "Trạm canh vườn ong"}
+            </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {recentSightings.slice(0, 4).map((item) => (
-              <Link
-                href="/alerts"
-                key={item.id}
-                className="group rounded-xl border border-border bg-background overflow-hidden shadow-sm hover:shadow-md hover:border-primary/50 transition-all flex flex-col"
-              >
-                <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.image}
-                    alt={item.commonName}
-                    className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute top-2.5 left-2.5">
-                    <Badge
-                      className={
-                        item.isBeneficial
-                          ? "bg-[#1E8E5A] text-white"
-                          : item.severity === "critical"
-                          ? "bg-[#E34635] text-white"
-                          : "bg-[#F3A516] text-slate-950 font-bold"
-                      }
-                    >
-                      {item.confidence}% AI
-                    </Badge>
-                  </div>
-                </div>
-                <div className="p-4 space-y-1.5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <p className="font-display font-bold text-sm line-clamp-1">
-                      {item.commonName}
-                    </p>
-                    <p className="text-xs italic text-muted-foreground">{item.species}</p>
-                  </div>
-                  <div className="pt-2 border-t border-border/70 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-                    <span className="truncate max-w-[140px]">{item.cameraName}</span>
-                    <span>{new Date(item.timestamp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
-                  </div>
-                </div>
+            <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
+              {["Phát", "hiện", "ong", "bắp", "cày"].map((w, i) => (
+                <span key={i} className="hero-word hero-in" style={{ ["--d" as string]: `${250 + i * 90}ms` }}>
+                  {w}{" "}
+                </span>
+              ))}
+              <br />
+              {["ngay", "tại", "cửa", "tổ"].map((w, i) => (
+                <span key={i} className="hero-word hero-in text-[#F0B43A]" style={{ ["--d" as string]: `${700 + i * 90}ms` }}>
+                  {w}{" "}
+                </span>
+              ))}
+            </h1>
+
+            <p className="hero-in mt-6 max-w-xl text-lg leading-relaxed text-[rgba(255,255,255,0.82)] sm:text-xl" style={{ ["--d" as string]: "1100ms" }}>
+              Camera gửi hình về máy chủ, YOLOv8 nhận ra từng con ong và báo về điện thoại người nuôi ong ngay khi thấy loài
+              nguy hiểm.
+            </p>
+
+            <div className="hero-in mt-8 flex flex-wrap gap-3" style={{ ["--d" as string]: "1300ms" }}>
+              <Link href="/live-detection" className="btn group bg-[#E8A317] px-6 py-3.5 text-[15px] text-[#1B1A17] hover:bg-[#F0B43A]">
+                Xem camera các trạm
+                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. BIODIVERSITY & SPECIES CLASSIFICATION GRID (7 TARGET SPECIES) */}
-      <section className="py-14 lg:py-18 border-b border-border">
-        <div className="container mx-auto px-4 lg:px-8 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
-                AUTOMATED TAXONOMIC CLASSIFICATION • YOLOv8 7-SPECIES ENGINE
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold mt-1">
-                Đa dạng Sinh học &amp; Phân tầng Nguy cơ Tại Vườn Ong
-              </h2>
-            </div>
-            <Link
-              href="/about"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-            >
-              Xem hồ sơ công nghệ &amp; hình thái học 7 loài
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {species.map((sp) => (
-              <div
-                key={sp.key}
-                className="rounded-xl border border-border bg-card p-5 flex flex-col justify-between space-y-3 shadow-sm"
+              <Link
+                href="/live-detection?tab=upload"
+                className="btn border border-[rgba(255,255,255,0.35)] bg-[rgba(255,255,255,0.08)] px-6 py-3.5 text-[15px] text-white backdrop-blur-md hover:bg-[rgba(255,255,255,0.18)]"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    {sp.isBeneficial ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Thụ phấn có lợi
-                      </span>
-                    ) : sp.severity === "critical" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                        <ShieldAlert className="h-3 w-3" />
-                        Xâm lấn • Critical
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-                        Cảnh báo • {sp.risk}
-                      </span>
-                    )}
-                    <span className="font-mono text-[11px] text-muted-foreground">{sp.sizeMm}</span>
-                  </div>
+                Thử với ảnh của bạn
+              </Link>
+            </div>
+          </div>
 
-                  <div>
-                    <h3 className="font-display font-bold text-base leading-snug">
-                      {sp.commonName}
-                    </h3>
-                    <p className="text-xs italic text-muted-foreground">{sp.scientificName}</p>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                    {sp.identification}
-                  </p>
-                </div>
-
-                <div className="rounded-lg bg-muted/60 px-3 py-2 text-[11px]">
-                  <strong className="text-foreground">Hành động:</strong>{" "}
-                  <span className="text-muted-foreground">{sp.actionTaken}</span>
-                </div>
+          {/* Dải số liệu */}
+          <dl
+            className="hero-in mt-12 grid grid-cols-2 overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.18)] bg-[rgba(17,17,16,0.35)] backdrop-blur-md sm:mt-16 lg:grid-cols-4"
+            style={{ ["--d" as string]: "1500ms" }}
+          >
+            {[
+              { label: "Trạm camera", node: <CountUp value={loaded ? stations.length : null} /> },
+              { label: "Loài nhận ra", node: <CountUp value={model?.classCount ?? 7} /> },
+              {
+                label: "Độ chính xác (mAP50)",
+                node: <CountUp value={model?.metrics?.mAP50 != null ? model.metrics.mAP50 * 100 : null} decimals={1} suffix="%" />,
+              },
+              {
+                label: "Ong bắp cày trong 24 giờ",
+                node: <CountUp value={loaded ? threats24.length : null} className={threats24.length ? "text-[#FF8A7A]" : undefined} />,
+              },
+            ].map((s, i) => (
+              <div
+                key={s.label}
+                className={cn(
+                  "px-5 py-4 sm:px-6 sm:py-5",
+                  i % 2 === 1 && "border-l border-[rgba(255,255,255,0.14)]",
+                  i >= 2 && "border-t border-[rgba(255,255,255,0.14)] lg:border-t-0",
+                  i === 2 && "lg:border-l"
+                )}
+              >
+                <dd className="text-3xl font-semibold sm:text-4xl">{s.node}</dd>
+                <dt className="mt-1 text-sm text-[rgba(255,255,255,0.7)]">{s.label}</dt>
               </div>
             ))}
-          </div>
+          </dl>
+
+          <a
+            href="#hom-nay"
+            className="hero-in mx-auto mt-8 hidden flex-col items-center gap-1 text-xs text-[rgba(255,255,255,0.7)] hover:text-white sm:flex"
+            style={{ ["--d" as string]: "1800ms" }}
+          >
+            Cuộn xuống
+            <ChevronDown className="scroll-cue h-4 w-4" />
+          </a>
+        </div>
+      </HeroVideo>
+
+      {/* ─── Hôm nay ở trại ong ─── */}
+      <section id="hom-nay" className="scroll-mt-16 overflow-x-clip py-16 lg:py-24">
+        <div className="container-site grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]">
+          <Reveal from="left">
+            <p className="eyebrow">Cập nhật trực tiếp</p>
+            <h2 className="mt-3 text-3xl leading-tight sm:text-4xl">Hôm nay ở trại ong</h2>
+            <p className="mt-4 max-w-lg text-lg leading-relaxed text-muted-foreground">
+              Số liệu dưới đây lấy thẳng từ nhật ký của các trạm và tự làm mới mỗi khi có cảnh báo mới.
+            </p>
+            <ul className="mt-8 space-y-4">
+              {[
+                { t: "Mỗi lần phát hiện đều có ảnh", d: "Ảnh được vẽ khung quanh từng con ong để người nuôi ong tự kiểm tra." },
+                { t: "Không báo nhầm ong có lợi", d: "Ong mật và ong ruồi được ghi nhận nhưng không gửi cảnh báo." },
+                { t: "Báo thẳng về điện thoại", d: "Tin nhắn Telegram kèm ảnh, tên loài, trạm và việc nên làm." },
+              ].map((f, i) => (
+                <Reveal key={f.t} as="li" delay={150 + i * 120} className="flex gap-4">
+                  <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FDF3DC] text-xs font-semibold text-[#8A5A00]">
+                    ✓
+                  </span>
+                  <span>
+                    <span className="block font-medium">{f.t}</span>
+                    <span className="block text-muted-foreground">{f.d}</span>
+                  </span>
+                </Reveal>
+              ))}
+            </ul>
+          </Reveal>
+
+          {/* Tình hình thật trong 24 giờ */}
+          <Reveal from="right" delay={120}>
+            <div className="card-plain overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_48px_-20px_rgba(0,0,0,0.22)]">
+              <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+                <p className="text-sm font-medium">24 giờ qua</p>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="relative flex h-2 w-2">
+                    {liveStatus === "open" && <span className="live-ping absolute inset-0 rounded-full bg-[#18794E]" />}
+                    <span
+                      className={cn(
+                        "relative h-2 w-2 rounded-full",
+                        liveStatus === "open" ? "bg-[#18794E]" : liveStatus === "connecting" ? "bg-[#B54708]" : "bg-[#9C9890]"
+                      )}
+                    />
+                  </span>
+                  {liveStatus === "open" ? "Đang cập nhật" : liveStatus === "connecting" ? "Đang kết nối" : "Mất kết nối"}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 border-b border-border">
+                <div className="px-5 py-4">
+                  <p className="text-3xl font-semibold" style={{ color: threats24.length ? "#B42318" : undefined }}>
+                    <CountUp value={loaded ? threats24.length : null} />
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">lần thấy ong bắp cày</p>
+                </div>
+                <div className="border-l border-border px-5 py-4">
+                  <p className="text-3xl font-semibold tabular-nums">{loaded ? `${stationsHit}/${stations.length}` : "–"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">trạm bị ghé</p>
+                </div>
+              </div>
+              {latest ? (
+                <Link href="/analytics" className="group block">
+                  <div className="aspect-[16/10] overflow-hidden bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={eventImage(latest)}
+                      onError={(e) => (e.currentTarget.src = speciesOf(latest.dominantSpecies).image)}
+                      alt={`Ảnh phát hiện ${speciesOf(latest.dominantSpecies).name}`}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                    />
+                  </div>
+                  <div className="flex items-start justify-between gap-3 px-5 py-4">
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground">Lần gần nhất · {timeAgo(latest.timestamp)}</p>
+                      <p className="mt-1 truncate font-medium">{speciesOf(latest.dominantSpecies).name}</p>
+                      <p className="truncate text-sm text-muted-foreground">{latest.cameraName}</p>
+                    </div>
+                    <LevelBadge level={eventLevel(latest)} />
+                  </div>
+                </Link>
+              ) : (
+                <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+                  {loaded ? "Chưa có lần phát hiện nào." : "Đang tải…"}
+                </div>
+              )}
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* 4. PLATFORM NAVIGATION MODULES (MAJETEWATCH / WILDLIFE INSIGHTS / WILDSENTINEL / FAUNAVISION) */}
-      <section className="py-14 lg:py-16 bg-card">
-        <div className="container mx-auto px-4 lg:px-8 space-y-8">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
-              HỆ SINH THÁI GIÁM SÁT TOÀN DIỆN
-            </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold">
-              Khám phá 5 Phân hệ Chuyên sâu của HornetAI
-            </h2>
-          </div>
+      {/* ─── Dải tên loài chạy ngang ─── */}
+      <div className="marquee overflow-hidden border-y border-[#2A2925] bg-[#1B1A17] py-4 text-[#E8E6E1]">
+        <div className="marquee-track flex w-max">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
+              {SPECIES.map((sp) => (
+                <Link key={sp.key} href={`#${sp.key}`} className="flex items-center gap-4 px-6 text-lg hover:text-[#F0B43A]">
+                  <span className="h-2.5 w-2.5 rotate-45 rounded-[2px]" style={{ backgroundColor: sp.level === "low" ? "#A8A49C" : sp.level === "good" ? "#3FB37A" : LEVELS[sp.level].color }} />
+                  <span className="whitespace-nowrap">{sp.name}</span>
+                  <span className="whitespace-nowrap text-sm italic text-[#8F8B83]">{sp.scientific}</span>
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* ─── Cách hoạt động ─── */}
+      <section id="cach-hoat-dong" className="scroll-mt-20 py-16 lg:py-24">
+        <div className="container-site">
+          <Reveal>
+            <SectionHeading
+              title="Cách hệ thống hoạt động"
+              lead="Ba bước, từ lúc ong bắp cày bay tới cửa tổ đến lúc người nuôi ong nhận được tin."
+            />
+          </Reveal>
+          <Reveal as="ol" from="fade" className="relative mt-12 grid gap-5 md:grid-cols-3">
+            <span className="step-line absolute left-[16%] right-[16%] top-[44px] hidden h-px bg-[#E8A317] md:block" aria-hidden />
             {[
               {
-                href: "/live-detection",
-                title: "Live Detection",
-                sub: "Camera lớn trung tâm + cột kết quả YOLOv8 trực tiếp & 7 luồng vườn ong.",
-                icon: Radio,
-                accent: "text-[#E34635]",
+                icon: Camera,
+                t: "Camera canh cửa tổ",
+                d: "Mỗi trạm là một camera IP hoặc một Raspberry Pi hướng vào cửa tổ. Hình ảnh được gửi liên tục về máy chủ.",
               },
               {
-                href: "/map",
-                title: "Species Map",
-                sub: "Bản đồ GPS vị trí trạm bẫy ảnh, vùng nhiệt Heatmap xâm lấn & lọc theo loài.",
-                icon: MapPin,
-                accent: "text-[#1E8E5A]",
+                icon: ScanSearch,
+                t: "Mô hình nhận diện loài",
+                d: "YOLOv8 kiểm tra từng khung hình, khoanh vùng từng con ong và cho biết đó là loài nào, chắc chắn bao nhiêu phần trăm.",
               },
               {
-                href: "/alerts",
-                title: "Sighting Alerts",
-                sub: "Nhật ký phát hiện thời gian thực kèm ảnh Bounding Box & cảnh báo Telegram.",
-                icon: Bell,
-                accent: "text-[#F3A516]",
+                icon: BellRing,
+                t: "Báo cho người nuôi ong",
+                d: "Thấy loài nguy hiểm thì ảnh được lưu vào nhật ký, trang quản trị hiện cảnh báo và tin nhắn kèm ảnh được gửi qua Telegram.",
               },
-              {
-                href: "/analytics",
-                title: "Analytics",
-                sub: "Biểu đồ mật độ V. velutina, V. crabro, V. mandarinia & thống kê từng Camera.",
-                icon: BarChart3,
-                accent: "text-sky-500",
-              },
-              {
-                href: "/about",
-                title: "About & AI Tech",
-                sub: "Kiến trúc trạm Raspberry Pi 4, tập dữ liệu 4.835 ảnh 7 loài & đồng bộ Colab.",
-                icon: Cpu,
-                accent: "text-purple-500",
-              },
-            ].map((m) => {
-              const Icon = m.icon;
-              return (
-                <Link
-                  key={m.href}
-                  href={m.href}
-                  className="group rounded-xl border border-border bg-background p-5 hover:border-primary hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-2.5">
-                    <Icon className={`h-6 w-6 ${m.accent}`} />
-                    <h3 className="font-display font-bold text-base group-hover:text-primary transition-colors">
-                      {m.title}
-                    </h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{m.sub}</p>
-                  </div>
-                  <span className="font-mono text-[11px] font-semibold text-primary flex items-center gap-1">
-                    Truy cập <ArrowRight className="h-3.5 w-3.5" />
+            ].map((s, i) => (
+              <Reveal as="li" key={s.t} delay={200 + i * 180} className="lift relative rounded-2xl border border-border bg-background p-6 lg:p-8">
+                <div className="flex items-center justify-between">
+                  <span className="relative z-[1] flex h-12 w-12 items-center justify-center rounded-xl bg-[#FDF3DC] text-[#8A5A00] ring-8 ring-background">
+                    <s.icon className="h-6 w-6" />
                   </span>
-                </Link>
+                  <span className="text-5xl font-semibold text-[#EFEDE8]">0{i + 1}</span>
+                </div>
+                <h3 className="mt-6 text-lg">{s.t}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{s.d}</p>
+              </Reveal>
+            ))}
+          </Reveal>
+          {model && (
+            <Reveal as="p" delay={300} className="mt-6 text-sm text-muted-foreground">
+              Kết quả trên tập kiểm tra: mAP50 {pct(model.metrics?.mAP50)}, độ chính xác khi báo {pct(model.metrics?.precision)}, tỉ
+              lệ tìm thấy {pct(model.metrics?.recall)}. Mô hình đang dùng nạp lúc{" "}
+              {new Date(model.loadedAt).toLocaleString("vi-VN")}.
+            </Reveal>
+          )}
+        </div>
+      </section>
+
+      {/* ─── Bảy loài: mỗi loài một hàng, ảnh so le trái phải ─── */}
+      <section id="cac-loai" className="scroll-mt-20 overflow-x-clip border-t border-border bg-secondary py-16 lg:py-24">
+        <div className="container-site">
+          <Reveal>
+          <SectionHeading
+            title="Bảy loài trạm nhận ra"
+            lead="Ba loài nguy hiểm cần xử lý ngay, một loài cần để mắt, một loài ít nguy hiểm và hai loài có lợi mà hệ thống phải không báo nhầm."
+            action={
+              <Link href="/species" className="btn-secondary">
+                So sánh các loài
+              </Link>
+            }
+          />
+          </Reveal>
+
+          <div className="mt-12 space-y-6 lg:space-y-10">
+            {SPECIES.map((sp, i) => {
+              const flip = i % 2 === 1;
+              const seen = countBySpecies.get(sp.key) || 0;
+              return (
+                <Reveal
+                  as="article"
+                  key={sp.key}
+                  id={sp.key}
+                  from={flip ? "right" : "left"}
+                  className="group grid scroll-mt-24 items-center gap-6 overflow-hidden rounded-2xl border border-border bg-background transition-shadow duration-500 hover:shadow-[0_30px_60px_-30px_rgba(27,26,23,0.35)] md:grid-cols-2 md:gap-0"
+                >
+                  <div className={cn("relative aspect-[4/3] overflow-hidden bg-muted md:h-full md:aspect-auto md:min-h-[380px]", flip && "md:order-2")}>
+                    <Parallax strength={30}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={sp.image}
+                        alt={`${sp.name} (${sp.scientific})`}
+                        className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]"
+                        loading="lazy"
+                      />
+                    </Parallax>
+                    <span className="absolute bottom-4 left-4 rounded-full bg-[rgba(17,17,16,0.55)] px-3 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-md">
+                      {String(i + 1).padStart(2, "0")} / {String(SPECIES.length).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <div className="px-6 pb-7 md:px-10 md:py-10 lg:px-14">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <LevelBadge level={sp.level} />
+                      <span className="text-sm text-muted-foreground">Dài {sp.size}</span>
+                    </div>
+                    <h3 className="mt-4 text-2xl lg:text-[28px]">{sp.name}</h3>
+                    <p className="mt-1 italic text-muted-foreground">{sp.scientific}</p>
+                    <dl className="mt-6 space-y-4 text-[15px] leading-relaxed">
+                      <div>
+                        <dt className="font-medium">Nhận biết</dt>
+                        <dd className="mt-0.5 text-muted-foreground">{sp.look}</dd>
+                      </div>
+                      <div>
+                        <dt className="font-medium">{sp.level === "good" ? "Vai trò" : "Vì sao cần chú ý"}</dt>
+                        <dd className="mt-0.5 text-muted-foreground">{sp.why}</dd>
+                      </div>
+                      <div>
+                        <dt className="font-medium">Khi trạm báo</dt>
+                        <dd className="mt-0.5 text-muted-foreground">{sp.todo}</dd>
+                      </div>
+                    </dl>
+                    {loaded && (
+                      <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
+                        {seen > 0 ? (
+                          <>
+                            Các trạm đã ghi nhận <span className="font-medium text-foreground">{seen} lần</span>.{" "}
+                            <Link href={`/analytics?species=${sp.key}`} className="link-underline">
+                              Xem trong nhật ký
+                            </Link>
+                          </>
+                        ) : (
+                          "Các trạm chưa ghi nhận loài này."
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </Reveal>
               );
             })}
           </div>
         </div>
       </section>
 
-      <footer className="mt-auto bg-[#0D1F17] text-slate-300 py-10 border-t border-white/10">
-        <div className="container mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div>
-            <span className="font-display font-bold text-white text-sm">HornetAI</span> — Hệ thống Giám sát Côn trùng, Nhận diện Ong Bắp Cày YOLOv8 &amp; Bảo vệ Đàn Ong Mật.
-          </div>
-          <div className="flex flex-wrap gap-5 font-mono">
-            <Link href="/live-detection" className="hover:text-[#F3A516]">LIVE DETECTION</Link>
-            <Link href="/map" className="hover:text-[#F3A516]">MAP</Link>
-            <Link href="/alerts" className="hover:text-[#F3A516]">ALERTS</Link>
-            <Link href="/analytics" className="hover:text-[#F3A516]">ANALYTICS</Link>
-            <Link href="/about" className="hover:text-[#F3A516]">ABOUT</Link>
-          </div>
+      {/* ─── Mới ghi nhận ─── */}
+      <section className="py-16 lg:py-24">
+        <div className="container-site">
+          <Reveal>
+          <SectionHeading
+            title="Mới ghi nhận"
+            lead="Ảnh chụp từ các trạm, kèm khung nhận diện của mô hình."
+            action={
+              <Link href="/analytics" className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline">
+                Toàn bộ nhật ký <ArrowRight className="h-4 w-4" />
+              </Link>
+            }
+          />
+          </Reveal>
+          {recent.length === 0 ? (
+            <p className="mt-8 rounded-xl border border-dashed border-border px-6 py-10 text-center text-muted-foreground">
+              {loaded ? "Các trạm chưa ghi nhận lần nào. Mở trang Camera để các trạm bắt đầu quét." : "Đang tải…"}
+            </p>
+          ) : (
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {recent.map((ev, i) => {
+                const sp = speciesOf(ev.dominantSpecies);
+                return (
+                  <Reveal key={ev.id} delay={i * 110}>
+                  <Link href={`/analytics?id=${ev.id}`} className="group block">
+                    <div className="lift relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={eventImage(ev)}
+                        onError={(e) => (e.currentTarget.src = sp.image)}
+                        alt={sp.name}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.08]"
+                        loading="lazy"
+                      />
+                      <LevelBadge level={eventLevel(ev)} className="absolute left-3 top-3 shadow-sm" />
+                    </div>
+                    <p className="mt-3 font-medium">{sp.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {splitStationName(ev.cameraName).code || ev.cameraName} · {timeAgo(ev.timestamp)}
+                    </p>
+                  </Link>
+                  </Reveal>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </footer>
+      </section>
+
+      {/* ─── Lời mời ─── */}
+      <section className="pb-20">
+        <div className="container-site">
+          <Reveal from="zoom" className="relative flex flex-col gap-6 overflow-hidden rounded-3xl bg-[#1B1A17] px-8 py-12 text-white md:flex-row md:items-center md:justify-between md:px-14 md:py-16">
+            <div className="honey-pattern pointer-events-none absolute inset-0" aria-hidden />
+            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(232,163,23,0.35),transparent_70%)]" aria-hidden />
+            <div className="relative max-w-xl">
+              <h2 className="text-3xl">Bạn đang quản lý trại ong?</h2>
+              <p className="mt-2 text-[#C9C6BF]">
+                Đăng nhập để thêm trạm camera, nhận cảnh báo qua Telegram và nạp mô hình mới sau khi huấn luyện lại.
+              </p>
+            </div>
+            <Link href="/login" className="btn group relative shrink-0 bg-[#E8A317] px-6 py-3.5 text-[#1B1A17] hover:bg-[#F0B43A]">
+              Đăng nhập quản trị
+              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      <SiteFooter />
     </div>
+  );
+}
+
+/* Video nền: "Bees at the entrance of the beehive", Mixkit (giấy phép Mixkit, dùng miễn phí). */
+const HERO_VIDEO = "https://assets.mixkit.co/videos/25173/25173-720.mp4";
+const HERO_POSTER = "https://assets.mixkit.co/videos/25173/25173-thumb-720-0.jpg";
+
+function HeroVideo({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  const [ready, setReady] = useState(false);
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    // Video có thể đã tải xong trước khi React gắn sự kiện
+    if (v.readyState >= 3) setReady(true);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      v.pause();
+      setPlaying(false);
+    } else {
+      v.play().catch(() => setPlaying(false));
+    }
+  }, []);
+
+  const toggle = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (v.paused) {
+      v.play();
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
+  };
+
+  return (
+    <section className="relative isolate overflow-hidden bg-[#111110]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={HERO_POSTER} alt="" className="hero-video absolute inset-0 -z-20 h-full w-full object-cover" />
+      <video
+        ref={ref}
+        className={cn("hero-video absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-1000", ready ? "opacity-100" : "opacity-0")}
+        src={HERO_VIDEO}
+        poster={HERO_POSTER}
+        muted
+        loop
+        playsInline
+        autoPlay
+        preload="auto"
+        onCanPlay={() => setReady(true)}
+        onPlaying={() => setReady(true)}
+        aria-hidden
+      />
+      {/* Lớp phủ để chữ luôn đọc được */}
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(17,17,16,0.55)_0%,rgba(17,17,16,0.15)_35%,rgba(17,17,16,0.55)_70%,rgba(17,17,16,0.92)_100%)]" />
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(17,17,16,0.65)_0%,rgba(17,17,16,0)_65%)]" />
+
+      {children}
+
+      <button
+        onClick={toggle}
+        className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(255,255,255,0.3)] bg-[rgba(0,0,0,0.3)] text-white backdrop-blur-md transition-colors hover:bg-[rgba(0,0,0,0.5)] sm:bottom-8 sm:right-8"
+        aria-label={playing ? "Tạm dừng video nền" : "Phát video nền"}
+      >
+        {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+      </button>
+    </section>
   );
 }

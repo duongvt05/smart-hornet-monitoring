@@ -4,17 +4,7 @@ import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 
-const PUBLIC_ROUTES = [
-  "/",
-  "/login",
-  "/live-detection",
-  "/live-demo",
-  "/map",
-  "/alerts",
-  "/analytics",
-  "/about",
-  "/species",
-];
+const PUBLIC_ROUTES = ["/", "/login", "/live-detection", "/analytics", "/about", "/species"];
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();

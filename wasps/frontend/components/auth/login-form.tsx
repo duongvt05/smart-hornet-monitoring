@@ -1,212 +1,95 @@
-"use client"
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/components/providers/auth-provider';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, Eye, EyeOff, Bug } from 'lucide-react';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useAuth } from "@/components/providers/auth-provider";
+
+const inputCls =
+  "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-[15px] focus:border-[#E8A317] focus:outline-none focus:ring-2 focus:ring-[#E8A317]/25";
 
 export default function LoginForm() {
-  const [tab, setTab]             = useState<'login' | 'register'>('login');
-  const [showPass, setShowPass]   = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
+  const router = useRouter();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Login state
-  const [loginData, setLoginData] = useState({ username: '', password: '' });
-  // Register state
-  const [regData, setRegData] = useState({
-    username: '', password: '', confirm: '', full_name: '', role: 'worker'
-  });
-
-  const { login, register } = useAuth();
-  const { toast }           = useToast();
-  const router              = useRouter();
-
-  const handleLogin = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!loginData.username || !loginData.password) {
-      toast({ title: 'Lỗi', description: 'Vui lòng nhập đầy đủ thông tin', variant: 'destructive' });
+    if (!username.trim() || !password) {
+      setError("Nhập tên đăng nhập và mật khẩu.");
       return;
     }
-    setIsLoading(true);
+    setLoading(true);
+    setError(null);
     try {
-      await login(loginData.username, loginData.password);
-      router.push('/dashboard');
+      await login(username.trim(), password);
+      router.push("/dashboard");
     } catch (err: any) {
-      toast({ title: 'Đăng nhập thất bại', description: err.message, variant: 'destructive' });
+      setError(err?.message || "Sai tên đăng nhập hoặc mật khẩu.");
     } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!regData.username || !regData.password || !regData.full_name) {
-      toast({ title: 'Lỗi', description: 'Vui lòng nhập đầy đủ thông tin', variant: 'destructive' });
-      return;
-    }
-    if (regData.password !== regData.confirm) {
-      toast({ title: 'Lỗi', description: 'Mật khẩu không khớp', variant: 'destructive' });
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await register({ username: regData.username, password: regData.password, full_name: regData.full_name, role: regData.role });
-      toast({ title: 'Đăng ký thành công', description: 'Bạn có thể đăng nhập ngay bây giờ' });
-      setTab('login');
-      setLoginData({ username: regData.username, password: '' });
-    } catch (err: any) {
-      toast({ title: 'Đăng ký thất bại', description: err.message, variant: 'destructive' });
-    } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto">
-      {/* Logo */}
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 mb-4">
-          <Bug className="w-8 h-8 text-amber-500" />
+    <form onSubmit={submit} className="space-y-5" noValidate>
+      <div>
+        <h1 className="text-3xl">Đăng nhập</h1>
+        <p className="mt-1.5 text-muted-foreground">Vào trang quản trị trạm canh.</p>
+      </div>
+
+      <label className="block">
+        <span className="text-sm font-medium">Tên đăng nhập</span>
+        <input
+          className={`${inputCls} mt-1.5`}
+          value={username}
+          autoComplete="username"
+          autoFocus
+          onChange={(e) => {
+            setUsername(e.target.value);
+            setError(null);
+          }}
+        />
+      </label>
+
+      <label className="block">
+        <span className="text-sm font-medium">Mật khẩu</span>
+        <div className="relative mt-1.5">
+          <input
+            type={showPass ? "text" : "password"}
+            className={`${inputCls} pr-10`}
+            value={password}
+            autoComplete="current-password"
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError(null);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPass((v) => !v)}
+            aria-label={showPass ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
         </div>
-        <h1 className="text-2xl font-bold">HornetAI</h1>
-        <p className="text-sm text-muted-foreground mt-1">Hệ thống giám sát ong thông minh</p>
-      </div>
+      </label>
 
-      {/* Tab switcher */}
-      <div className="flex rounded-xl bg-muted p-1 mb-6">
-        <button
-          onClick={() => setTab('login')}
-          className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-            tab === 'login' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'
-          }`}
-        >
-          Đăng nhập
-        </button>
-        <button
-          onClick={() => setTab('register')}
-          className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-            tab === 'register' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'
-          }`}
-        >
-          Đăng ký
-        </button>
-      </div>
+      {error && <p className="text-sm text-[#B42318]">{error}</p>}
 
-      {/* LOGIN FORM */}
-      {tab === 'login' && (
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="text-sm font-medium block mb-1.5">Tên đăng nhập</label>
-            <input
-              type="text"
-              value={loginData.username}
-              onChange={e => setLoginData(d => ({ ...d, username: e.target.value }))}
-              placeholder="admin"
-              className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
-              disabled={isLoading}
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium block mb-1.5">Mật khẩu</label>
-            <div className="relative">
-              <input
-                type={showPass ? 'text' : 'password'}
-                value={loginData.password}
-                onChange={e => setLoginData(d => ({ ...d, password: e.target.value }))}
-                placeholder="••••••"
-                className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors pr-10"
-                disabled={isLoading}
-              />
-              <button type="button" onClick={() => setShowPass(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {isLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Đang đăng nhập...</> : 'Đăng nhập'}
-          </button>
-        </form>
-      )}
+      <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+        {loading ? "Đang đăng nhập…" : "Đăng nhập"}
+      </button>
 
-      {/* REGISTER FORM */}
-      {tab === 'register' && (
-        <form onSubmit={handleRegister} className="space-y-4">
-          <div>
-            <label className="text-sm font-medium block mb-1.5">Họ và tên</label>
-            <input
-              type="text"
-              value={regData.full_name}
-              onChange={e => setRegData(d => ({ ...d, full_name: e.target.value }))}
-              placeholder="Nguyễn Văn A"
-              className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
-              disabled={isLoading}
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium block mb-1.5">Tên đăng nhập</label>
-            <input
-              type="text"
-              value={regData.username}
-              onChange={e => setRegData(d => ({ ...d, username: e.target.value }))}
-              placeholder="username (ít nhất 3 ký tự)"
-              className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
-              disabled={isLoading}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-sm font-medium block mb-1.5">Mật khẩu</label>
-              <input
-                type="password"
-                value={regData.password}
-                onChange={e => setRegData(d => ({ ...d, password: e.target.value }))}
-                placeholder="Ít nhất 6 ký tự"
-                className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
-                disabled={isLoading}
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium block mb-1.5">Xác nhận</label>
-              <input
-                type="password"
-                value={regData.confirm}
-                onChange={e => setRegData(d => ({ ...d, confirm: e.target.value }))}
-                placeholder="Nhập lại"
-                className={`w-full px-3 py-2.5 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition-colors ${
-                  regData.confirm && regData.password !== regData.confirm
-                    ? 'border-red-500 focus:border-red-500'
-                    : 'border-border focus:border-amber-500'
-                }`}
-                disabled={isLoading}
-              />
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium block mb-1.5">Vai trò</label>
-            <select
-              value={regData.role}
-              onChange={e => setRegData(d => ({ ...d, role: e.target.value }))}
-              className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-colors"
-              disabled={isLoading}
-            >
-              <option value="worker">Worker (Nhân viên)</option>
-              <option value="admin">Admin (Quản trị)</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            disabled={isLoading || (!!regData.confirm && regData.password !== regData.confirm)}
-            className="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {isLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Đang tạo tài khoản...</> : 'Tạo tài khoản'}
-          </button>
-        </form>
-      )}
-    </div>
+      <p className="text-sm text-muted-foreground">
+        Chưa có tài khoản? Quản trị viên tạo tài khoản cho bạn trong mục Tài khoản.
+      </p>
+    </form>
   );
 }

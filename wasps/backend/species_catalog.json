@@ -26,8 +26,8 @@
       "identification": "Ngực đen nhung, đốt bụng thứ 4 có dải vàng cam lớn nổi bật, phần cuối các chân có màu vàng tươi đặc trưng.",
       "behavior": "Bay lơ lửng đón lõng ngay trước cửa tổ ong mật để săn ong thợ đang bay về. Tấn công theo bầy có thể xóa sổ cả đàn ong mật trong vài giờ.",
       "description": "Loài ong bắp cày xâm lấn nguy hiểm bậc nhất đối với nghề nuôi ong mật và hệ sinh thái thụ phấn nông nghiệp.",
-      "solution": "Kích hoạt loa sóng âm xua đuổi 18–22 kHz, lắp lưới chắn cửa tổ 5.5 mm (chỉ cho ong mật đi qua) và đặt bẫy mồi protein chọn lọc trong bán kính 50 m.",
-      "actionTaken": "Đã kích hoạt sóng âm xua đuổi 18 kHz & gửi cảnh báo khẩn cấp Telegram"
+      "solution": "Thu hẹp cửa tổ, lắp lưới chắn cửa tổ 5.5 mm (chỉ cho ong mật đi qua) và đặt bẫy mồi protein chọn lọc trong bán kính 50 m.",
+      "actionTaken": "Đã lưu ảnh và gửi cảnh báo nguy hiểm"
     },
     {
       "classId": 1,
@@ -53,7 +53,7 @@
       "behavior": "Hoạt động cả ban ngày lẫn ban đêm (bị thu hút bởi ánh đèn). Săn bắt côn trùng lớn và đôi khi bắt ong mật lẻ tẻ quanh cửa tổ.",
       "description": "Loài ong bắp cày kích thước lớn, mức đe dọa trung bình với đàn ong mật khỏe mạnh nhưng cần giám sát mật độ.",
       "solution": "Thu hẹp cửa tổ ong xuống 5–6 mm, tắt đèn chiếu sáng trực tiếp gần trại ong vào ban đêm và theo dõi tần suất xuất hiện.",
-      "actionTaken": "Đã ghi nhận cảnh báo mức Trung bình & nhắc kiểm tra lưới chắn cửa tổ"
+      "actionTaken": "Đã lưu ảnh và gửi cảnh báo cần theo dõi"
     },
     {
       "classId": 2,
@@ -81,7 +81,7 @@
       "behavior": "Đánh dấu mùi pheromone lên tổ ong mật rồi huy động cả đàn tàn sát hàng chục nghìn con ong mật trong thời gian ngắn để chiếm nhộng.",
       "description": "Loài ong bắp cày lớn nhất thế giới với nọc độc mạnh và khả năng hủy diệt toàn bộ trại ong nếu không ngăn chặn kịp thời ở giai đoạn trinh sát.",
       "solution": "Báo động đỏ ngay khi phát hiện cá thể trinh sát đầu tiên! Đóng tấm chắn bảo vệ cửa tổ, tiêu diệt ong trinh sát trước khi kịp tiết pheromone dẫn bầy.",
-      "actionTaken": "BÁO ĐỘNG ĐỎ KHẨN CẤP: Kích hoạt còi/sóng âm tối đa & gửi cảnh báo khẩn tới quản trị viên"
+      "actionTaken": "Đã lưu ảnh và gửi cảnh báo nguy hiểm"
     },
     {
       "classId": 3,
@@ -109,7 +109,7 @@
       "behavior": "Phổ biến tại các vườn cây ăn quả và trại ong ở Việt Nam; chuyên săn ong mật và ấu trùng của các loài ong khác.",
       "description": "Loài ong vò vẽ bản địa nhiệt đới có nọc độc mạnh, thường xuyên quấy phá và săn bắt ong mật tại các trại ong miền nhiệt đới.",
       "solution": "Lắp lồng chắn ong vò vẽ trước cửa thùng ong, kiểm tra và di dời tổ ong vò vẽ trong bán kính 100 m quanh trại nuôi.",
-      "actionTaken": "Đã kích hoạt chế độ xua đuổi & cảnh báo ong vò vẽ nhiệt đới"
+      "actionTaken": "Đã lưu ảnh và gửi cảnh báo nguy hiểm"
     },
     {
       "classId": 4,
@@ -139,7 +139,7 @@
       "behavior": "Ưa đồ ngọt và xác côn trùng; thường tìm cách lẻn vào thùng ong mật yếu để cướp mật vào cuối mùa hè – thu.",
       "description": "Nhóm ong vàng kích thước nhỏ, ít khi tiêu diệt cả đàn ong khỏe nhưng có thể cướp mật và truyền mầm bệnh giữa các thùng ong.",
       "solution": "Dọn sạch nước đường/mật rơi vãi quanh trại ong, thu hẹp khe cửa thùng đối với các đàn ong yếu.",
-      "actionTaken": "Đã ghi vào nhật ký theo dõi mật độ ong vàng"
+      "actionTaken": "Đã ghi vào nhật ký, không gửi cảnh báo"
     },
     {
       "classId": 5,
@@ -168,7 +168,7 @@
       "behavior": "Bay đi lấy mật và phấn hoa theo đàn ổn định, hiền hòa; là đối tượng chính được hệ thống HornetAI bảo vệ và đếm lưu lượng ra vào.",
       "description": "Loài ong mật có lợi. Việc huấn luyện AI nhận diện chính xác ong mật giúp loại bỏ báo động giả tại cửa tổ và theo dõi sức khỏe đàn ong.",
       "solution": "Không kích hoạt xua đuổi. Duy trì giám sát lưu lượng ong thợ ra vào tổ để đánh giá sức khỏe đàn.",
-      "actionTaken": "An toàn — Đàn ong mật hoạt động bình thường (Không kích hoạt còi xua đuổi)"
+      "actionTaken": "Ong có lợi, không cảnh báo"
     },
     {
       "classId": 6,
@@ -196,7 +196,7 @@
       "behavior": "Thụ phấn cực kỳ hiệu quả cho cây trồng nông nghiệp, hiền lành và hoàn toàn không tấn công ong mật.",
       "description": "Côn trùng thụ phấn tự nhiên có lợi cho nhà vườn; hệ thống phân biệt rõ với ong bắp cày cỡ lớn để tránh bẫy hoặc xua đuổi nhầm.",
       "solution": "Bảo vệ tự nhiên, không can thiệp.",
-      "actionTaken": "An toàn — Ghi nhận côn trùng thụ phấn có lợi"
+      "actionTaken": "Ong có lợi, không cảnh báo"
     }
   ]
 }

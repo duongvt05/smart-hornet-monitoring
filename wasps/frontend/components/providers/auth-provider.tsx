@@ -1,8 +1,9 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { API_BASE } from '@/lib/api-config';
 
-const API_URL = 'http://localhost:5000';
+const API_URL = API_BASE;
 
 type User = {
   id: number;

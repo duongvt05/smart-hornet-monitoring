@@ -1,335 +1,249 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getCamerasClient } from "@/lib/data/cameras";
-import { getDetections, Detection } from "@/lib/data/detections";
-import {
-  FALLBACK_SPECIES,
-  SpeciesInfo,
-  SystemOverview,
-  fetchSpeciesCatalog,
-  fetchSystemOverview,
-} from "@/lib/data/species";
-import { Camera } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ChevronRight } from "lucide-react";
+import { useAuth } from "@/components/providers/auth-provider";
 import { useNotifications } from "@/lib/hooks/use-notifications";
+import { API_V1, getAuthHeaders } from "@/lib/api-config";
 import {
-  Loader2,
-  Camera as CameraIcon,
-  ShieldAlert,
-  Bell,
-  History,
-  CheckCircle2,
-  AlertTriangle,
-  Bug,
-  ArrowRight,
-  Cpu,
-  Video,
-  BookOpen,
-} from "lucide-react";
+  HistoryEvent,
+  NotifyConfig,
+  Station,
+  eventImage,
+  eventLevel,
+  fetchHistory,
+  fetchNotifyConfig,
+  fetchStations,
+  isSameDay,
+  isThreat,
+  speciesOf,
+  splitStationName,
+  timeAgo,
+} from "@/lib/hornet";
+import { EmptyState, LevelBadge, Notice, PageHeader, Panel } from "@/components/admin/admin-ui";
+import { cn } from "@/lib/utils";
 
-function RiskBadge({ sp }: { sp: SpeciesInfo }) {
-  if (sp.isBeneficial) {
-    return (
-      <Badge className="bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-        Loài có lợi • An toàn
-      </Badge>
-    );
-  }
-  if (sp.severity === "critical") {
-    return (
-      <Badge className="bg-red-500/15 text-red-500 border border-red-500/30">
-        Rất nguy hiểm
-      </Badge>
-    );
-  }
-  return (
-    <Badge className="bg-amber-500/15 text-amber-500 border border-amber-500/30">
-      Cảnh báo ({sp.risk})
-    </Badge>
-  );
-}
+export default function DashboardOverview() {
+  const { user } = useAuth();
+  const { notifications, liveStatus } = useNotifications();
+  const [events, setEvents] = useState<HistoryEvent[]>([]);
+  const [stations, setStations] = useState<Station[]>([]);
+  const [notify, setNotify] = useState<NotifyConfig | null>(null);
+  const [monitor, setMonitor] = useState<{ enabled: boolean; scanning: string[] } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [offline, setOffline] = useState(false);
 
-export default function DashboardPage() {
-  const [overview, setOverview] = useState<SystemOverview | null>(null);
-  const [species, setSpecies] = useState<SpeciesInfo[]>(FALLBACK_SPECIES);
-  const [cameras, setCameras] = useState<Camera[]>([]);
-  const [detections, setDetections] = useState<Detection[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { notifications } = useNotifications();
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  useEffect(() => {
-    const load = async () => {
-      setIsLoading(true);
-      const [ov, sp, cams, dets] = await Promise.all([
-        fetchSystemOverview(),
-        fetchSpeciesCatalog(),
-        getCamerasClient(),
-        getDetections(),
-      ]);
-      setOverview(ov);
-      setSpecies(sp);
-      setCameras(cams);
-      setDetections(dets);
-      setIsLoading(false);
-    };
-    load();
+  const load = useCallback(async () => {
+    const [h, s, n, m] = await Promise.allSettled([
+      fetchHistory(500),
+      fetchStations(),
+      fetchNotifyConfig(),
+      fetch(`${API_V1}/monitor/config`, { headers: getAuthHeaders(), cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+    ]);
+    if (h.status === "fulfilled") setEvents(h.value);
+    if (s.status === "fulfilled") setStations(s.value);
+    if (n.status === "fulfilled") setNotify(n.value);
+    if (m.status === "fulfilled") setMonitor(m.value);
+    setOffline(h.status === "rejected" && s.status === "rejected");
+    setLoaded(true);
   }, []);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-[calc(100vh-8rem)]">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-9 w-9 animate-spin text-amber-500" />
-          <p className="text-sm text-muted-foreground">Đang đồng bộ dữ liệu trại ong &amp; mô hình AI...</p>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const criticalCount =
-    overview?.stats?.criticalAlerts ??
-    detections.filter((d) => d.severity === "critical").length;
-  const totalDetections = overview?.stats?.totalDetections ?? detections.length;
-  const onlineCams = cameras.filter((c) => c.status === "online").length;
+  useEffect(() => {
+    if (notifications.length) load();
+  }, [notifications.length, load]);
+
+  const day = useMemo(() => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const today = events.filter((e) => isSameDay(e.timestamp));
+    const prev = events.filter((e) => isSameDay(e.timestamp, yesterday));
+    return {
+      total: today.length,
+      danger: today.filter((e) => eventLevel(e) === "danger").length,
+      watch: today.filter((e) => eventLevel(e) === "watch").length,
+      prevThreats: prev.filter(isThreat).length,
+      threats: today.filter(isThreat).length,
+    };
+  }, [events]);
+
+  const recentThreats = events.filter(isThreat).slice(0, 6);
+  const busyStations = [...stations].sort((a, b) => b.threats24h - a.threats24h || a.name.localeCompare(b.name, "vi"));
+  const onlineCount = stations.filter((s) => s.online).length;
+  const telegramActive = !!notify && notify.hasTelegramToken && !!notify.telegramChatId && notify.telegramEnabled;
+
+  const hour = new Date().getHours();
+  const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+  const diff = day.threats - day.prevThreats;
+
+  const health = [
+    {
+      label: "Máy chủ",
+      value: liveStatus === "open" ? "Đang kết nối" : liveStatus === "connecting" ? "Đang kết nối lại" : "Mất kết nối",
+      ok: liveStatus === "open",
+      href: "/dashboard/notifications",
+    },
+    {
+      label: "Trạm hoạt động",
+      value: loaded ? `${onlineCount} trên ${stations.length}` : "…",
+      ok: stations.length > 0 && onlineCount === stations.length,
+      href: "/dashboard/cameras",
+    },
+    {
+      label: "Giám sát liên tục",
+      value: monitor ? (monitor.enabled ? `Đang quét ${monitor.scanning.length} trạm` : "Đang tắt") : "…",
+      ok: !!monitor?.enabled,
+      href: "/dashboard/cameras",
+    },
+    {
+      label: "Gửi Telegram",
+      value: notify ? (telegramActive ? "Đang gửi" : "Chưa cài") : "…",
+      ok: telegramActive,
+      href: "/dashboard/notifications",
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Trung tâm Điều hành HornetAI v2.0
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Giám sát thời gian thực đàn ong mật, cảnh báo ong bắp cày xâm lấn và quản trị mô hình YOLO đa loài.
-          </p>
+    <div>
+      <PageHeader
+        title={`${greet}, ${user?.full_name?.trim() || user?.username}`}
+        description={new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+      />
+
+      {offline && (
+        <div className="mb-6">
+          <Notice tone="danger">
+            Không kết nối được máy chủ. Kiểm tra backend đang chạy rồi{" "}
+            <button onClick={load} className="underline">
+              thử lại
+            </button>
+            .
+          </Notice>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/cameras/live">
-            <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold gap-1.5">
-              <Video className="h-4 w-4" />
-              Mở Cam Live AI
-            </Button>
-          </Link>
-          <Link href="/dashboard/ai-model">
-            <Button size="sm" variant="outline" className="gap-1.5">
-              <Cpu className="h-4 w-4 text-amber-500" />
-              Model AI ({overview?.model?.loadedClassCount ?? 3} lớp active)
-            </Button>
-          </Link>
-        </div>
-      </div>
+      )}
 
-      {/* KPI CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-border/80">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase text-muted-foreground font-medium">Trạm Camera Online</p>
-              <p className="text-3xl font-extrabold text-emerald-500 mt-1">
-                {onlineCams}/{cameras.length}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">Luồng YOLO thời gian thực</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-emerald-500/15 flex items-center justify-center">
-              <CameraIcon className="h-5 w-5 text-emerald-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/80">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase text-muted-foreground font-medium">Cảnh báo Khẩn cấp</p>
-              <p className="text-3xl font-extrabold text-red-500 mt-1">{criticalCount}</p>
-              <p className="text-xs text-muted-foreground mt-1">Mức độ Critical (Ong xâm lấn)</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-red-500/15 flex items-center justify-center">
-              <ShieldAlert className="h-5 w-5 text-red-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/80">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase text-muted-foreground font-medium">Tổng Lượt Nhận diện</p>
-              <p className="text-3xl font-extrabold mt-1">{totalDetections}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                DB: {overview?.databaseEngine?.toUpperCase() || "MYSQL"}
-              </p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-amber-500/15 flex items-center justify-center">
-              <History className="h-5 w-5 text-amber-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/80">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase text-muted-foreground font-medium">Thông báo Chưa đọc</p>
-              <p className="text-3xl font-extrabold text-amber-500 mt-1">{unreadCount}</p>
-              <p className="text-xs text-muted-foreground mt-1">Luồng SSE &amp; Telegram Bot</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-amber-500/15 flex items-center justify-center">
-              <Bell className="h-5 w-5 text-amber-500" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* MAIN TABS */}
-      <Tabs defaultValue="recent" className="w-full">
-        <TabsList>
-          <TabsTrigger value="recent">Phát hiện Gần nhất</TabsTrigger>
-          <TabsTrigger value="species">Danh mục {species.length} Loài Ong</TabsTrigger>
-          <TabsTrigger value="cameras">Trạm Camera ({cameras.length})</TabsTrigger>
-        </TabsList>
-
-        {/* RECENT DETECTIONS */}
-        <TabsContent value="recent" className="mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-lg">Nhật ký Nhận diện Mới nhất</CardTitle>
-                <CardDescription>
-                  Đồng bộ trực tiếp từ cơ sở dữ liệu phát hiện hình ảnh &amp; video stream
-                </CardDescription>
-              </div>
-              <Link href="/dashboard/detection-history">
-                <Button variant="outline" size="sm" className="gap-1.5">
-                  Xem toàn bộ lịch sử
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {detections.slice(0, 6).map((det) => (
-                <div
-                  key={det.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border p-3.5 hover:bg-muted/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={det.thumbnail}
-                      alt={det.commonName}
-                      className="h-14 w-20 rounded-lg object-cover bg-slate-900 border border-border shrink-0"
-                    />
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-sm">{det.commonName}</span>
-                        <Badge
-                          className={
-                            det.isBeneficial
-                              ? "bg-emerald-500/15 text-emerald-500"
-                              : det.severity === "critical"
-                              ? "bg-red-500/15 text-red-500"
-                              : "bg-amber-500/15 text-amber-500"
-                          }
-                        >
-                          {det.confidence}%
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {det.cameraName} • {new Date(det.timestamp).toLocaleString("vi-VN")}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                        {det.actionTaken}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-xs text-muted-foreground font-mono shrink-0">
-                    {det.temperature}°C • {det.humidity}%
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* DYNAMIC SPECIES TAB */}
-        <TabsContent value="species" className="mt-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              Đồng bộ động từ <code>/api/v1/species</code> (gồm cả ong xâm lấn và ong mật/ong thụ phấn có lợi).
+      {/* ─── Tình trạng hệ thống ─── */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {health.map((h) => (
+          <Link key={h.label} href={h.href} className="group rounded-xl border border-border bg-card px-4 py-3.5 hover:border-[#CFCBC3]">
+            <p className="flex items-center justify-between text-xs text-muted-foreground">
+              {h.label}
+              <ChevronRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
             </p>
-            <Link href="/species">
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <BookOpen className="h-4 w-4" />
-                Mở Trang Bách khoa Đầy đủ
-              </Button>
+            <p className="mt-1 flex items-center gap-2 text-sm font-medium">
+              <span className={cn("h-2 w-2 rounded-full", h.ok ? "bg-[#18794E]" : "bg-[#B54708]")} />
+              {h.value}
+            </p>
+          </Link>
+        ))}
+      </div>
+
+      {notify && !telegramActive && (
+        <div className="mt-4">
+          <Notice tone="warn">
+            Cảnh báo mới chỉ hiện trên trang này, chưa được gửi về điện thoại.{" "}
+            <Link href="/dashboard/notifications" className="font-medium underline">
+              Cài Telegram
             </Link>
-          </div>
+          </Notice>
+        </div>
+      )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {species.map((sp) => (
-              <Card key={sp.key} className="border-border/80 flex flex-col justify-between">
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <RiskBadge sp={sp} />
-                    <span className="text-xs font-mono text-muted-foreground">{sp.sizeMm}</span>
-                  </div>
-                  <CardTitle className="text-base">{sp.commonName}</CardTitle>
-                  <CardDescription className="italic">{sp.scientificName}</CardDescription>
-                </CardHeader>
-                <CardContent className="text-xs text-muted-foreground space-y-2">
-                  <p>{sp.identification}</p>
-                  <div className="rounded-lg bg-muted/50 p-2.5 text-foreground">
-                    <strong>Giải pháp:</strong> {sp.solution}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+      {/* ─── Hôm nay ─── */}
+      <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+        {[
+          { l: "Lần ghi nhận hôm nay", v: day.total },
+          { l: "Nguy hiểm", v: day.danger, c: "#B42318" },
+          { l: "Cần theo dõi", v: day.watch, c: "#B54708" },
+          {
+            l: "Ong bắp cày so với hôm qua",
+            v: diff === 0 ? "Bằng" : diff > 0 ? `+${diff}` : `${diff}`,
+            c: diff > 0 ? "#B42318" : diff < 0 ? "#18794E" : undefined,
+          },
+        ].map((s) => (
+          <div key={s.l} className="bg-card px-5 py-4">
+            <p className="text-sm text-muted-foreground">{s.l}</p>
+            <p className="mt-1 text-3xl font-semibold tabular-nums" style={{ color: s.v && s.v !== "Bằng" ? s.c : undefined }}>
+              {loaded ? s.v : "–"}
+            </p>
           </div>
-        </TabsContent>
+        ))}
+      </div>
 
-        {/* CAMERAS OVERVIEW TAB */}
-        <TabsContent value="cameras" className="mt-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {cameras.map((cam) => (
-              <Card key={cam.id} className="overflow-hidden border-border/80">
-                <div className="aspect-video bg-slate-950 relative">
-                  {cam.status === "online" ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={cam.thumbnailUrl}
-                      alt={cam.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                      Offline
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Panel
+          title="Ong bắp cày gần đây"
+          action={
+            <Link href="/dashboard/detection-history" className="text-sm link-underline">
+              Nhật ký
+            </Link>
+          }
+          bodyClassName="p-0"
+        >
+          {loaded && recentThreats.length === 0 ? (
+            <EmptyState title="Chưa có lần nào">Các trạm chưa ghi nhận ong bắp cày.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recentThreats.map((ev) => {
+                const sp = speciesOf(ev.dominantSpecies);
+                return (
+                  <li key={ev.id}>
+                    <Link href={`/dashboard/detection-history?id=${ev.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-secondary">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={eventImage(ev)} onError={(e) => (e.currentTarget.src = sp.image)} alt="" className="h-12 w-[72px] shrink-0 rounded-md object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{sp.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {ev.cameraName} · {timeAgo(ev.timestamp)}
+                        </p>
+                      </div>
+                      <LevelBadge level={eventLevel(ev)} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title="Các trạm trong 24 giờ"
+          action={
+            <Link href="/dashboard/cameras" className="text-sm link-underline">
+              Camera vườn
+            </Link>
+          }
+          bodyClassName="p-0"
+        >
+          <ul className="divide-y divide-border">
+            {busyStations.map((s) => {
+              const n = splitStationName(s.name);
+              return (
+                <li key={s.id}>
+                  <Link href={`/dashboard/cameras/${s.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-secondary">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">
+                        {n.code && <span className="text-muted-foreground">{n.code} · </span>}
+                        {n.title}
+                      </p>
                     </div>
-                  )}
-                  <Badge className="absolute top-2 left-2 bg-emerald-600 text-white text-[10px]">
-                    {cam.status.toUpperCase()}
-                  </Badge>
-                </div>
-                <CardContent className="p-3.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm truncate">{cam.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{cam.location}</p>
-                  </div>
-                  <Link href={`/dashboard/cameras/live?cam=${encodeURIComponent(cam.id)}`}>
-                    <Button size="sm" variant="outline">
-                      Live
-                    </Button>
+                    <span
+                      className="shrink-0 text-xs"
+                      style={{ color: !s.online ? "#9C9890" : s.threats24h ? "#B42318" : "#6B6862" }}
+                    >
+                      {!s.online ? "Tắt" : s.threats24h ? `${s.threats24h} lần` : "Yên tĩnh"}
+                    </span>
                   </Link>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-      </Tabs>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      </div>
     </div>
   );
 }

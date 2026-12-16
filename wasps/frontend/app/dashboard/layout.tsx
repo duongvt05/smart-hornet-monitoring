@@ -1,9 +1,5 @@
-import AppShell from '@/components/layout/app-shell';
+import AdminShell from "@/components/admin/admin-shell";
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <AppShell>{children}</AppShell>;
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return <AdminShell>{children}</AdminShell>;
 }
